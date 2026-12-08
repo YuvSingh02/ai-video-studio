@@ -29,6 +29,7 @@ cat /workspace/dl_v2.txt | xargs -P 6 -n 2 sh -c 'wget -nv -c -P '"$M"'/$0 $1'
 G=https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models
 wget -nv -c -P $M/onnx $G/face_detection_yunet/face_detection_yunet_2023mar.onnx
 wget -nv -c -P $M/onnx $G/face_recognition_sface/face_recognition_sface_2021dec.onnx
+/venv/main/bin/pip install -q opencv-python-headless   # face scoring (mira2.py score)
 echo "models done"; du -sh $M
 
 if [ "$1" == "--train" ]; then
