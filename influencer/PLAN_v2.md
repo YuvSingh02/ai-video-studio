@@ -37,3 +37,10 @@ Same proven config (AI-Toolkit, Z-Image Turbo + adapter v2, rank 32, lr 1e-4, 30
 1. setup (15 min) → 2. 200 candidates + face scoring (30 min) → 3. pick 40 + train v2 (2.5 h; I check in hourly) → 4. test v1 vs v2 → 5. remake Week 1 in phone style → 6. reference-pose tool.
 
 Sources: RunComfy *Z-Image Character LoRA Dataset Guide*; Civitai *Realstagram ZIMG*; alibaba-pai *Z-Image-Turbo-Fun-Controlnet-Union-2.1*; Comfy docs (Z-Image Turbo ControlNet workflow).
+
+## End goal: photos AND reels (one pipeline, tested end to end)
+1. **Photo model** (Z-Image Turbo LoRA v2): every post photo, and the first frame of every reel clip.
+2. **Video model** (Wan 2.2 LoRA, same 40-photo dataset): keeps her face while she moves.
+3. **Reel = photo → video:** make the start photo with (1), animate 5 s clips with Wan 2.2 image-to-video + (2), join 3–4 clips into a 15–20 s reel, add music (very low) / voice.
+4. **Talking reels:** her photo + a voice → lip-synced talking clip (InfiniteTalk), same face.
+5. **Acceptance test before calling it done:** 1 full carousel + 1 motion reel + 1 talking clip, face checked frame by frame.
