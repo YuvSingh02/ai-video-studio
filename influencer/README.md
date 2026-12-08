@@ -31,7 +31,7 @@ Copy-paste into the terminal, one block at a time:
 ```bash
 cd /workspace && git clone https://github.com/YuvSingh02/ai-video-studio.git
 mkdir -p /workspace/influencer && cp ai-video-studio/influencer/* /workspace/influencer/
-bash /workspace/influencer/setup.sh          # ~10-15 min: downloads models + pulls the LoRA from Hugging Face
+bash /workspace/influencer/setup.sh yuvraj1205/mira-lora   # ~10-15 min: models + the Mira LoRA (private: owner only)
 ```
 
 Generate 4 photos of Mira (they appear in `/workspace/influencer/posts/`):
@@ -50,12 +50,14 @@ Better prompts → see **GENERATING.md**.
 ```bash
 cd /workspace && git clone https://github.com/YuvSingh02/ai-video-studio.git
 mkdir -p /workspace/influencer && cp ai-video-studio/influencer/* /workspace/influencer/
-bash /workspace/influencer/setup.sh --train   # models + AI-Toolkit trainer (~20 min)
+bash /workspace/influencer/setup.sh --train   # models + AI-Toolkit trainer (~20 min, needs no HF account)
 cd /workspace/influencer
 ```
 
 1. **Describe your characters.** Open `inf.py`, edit the `CHARS = {...}` block (one letter per character:
-   age 21+, skin, eyes, hair, 1–2 signature features like freckles or a nose ring).
+   age 21+, skin, eyes, hair, 1–2 signature features like freckles or a nose ring). Also put the signature
+   features of your chosen letter in `SIGN = {...}`.
+   *Own trigger word?* Replace `zmira` everywhere (the `select` command, `train.yaml`, `TRIGGER` in `inf.py`).
 2. **Make design photos:** `/venv/main/bin/python inf.py design`
    → look at `sheets/design.jpg` (open it in Jupyter). Pick one photo label, e.g. `G1`.
 3. **Make 48 training photos of that face (~15 min):**

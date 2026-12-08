@@ -1,7 +1,7 @@
 #!/bin/bash
 # One-time setup on a fresh Vast.ai "ComfyUI" instance (48 GB GPU recommended).
 # Downloads the models (~52 GB), installs AI-Toolkit, and optionally pulls the trained LoRA from Hugging Face.
-# Needs the HF_TOKEN environment variable (set it in your Vast.ai account settings, never paste it in code).
+# A private LoRA repo needs the HF_TOKEN environment variable (set it in your Vast.ai account settings, never paste it in code).
 set -e
 cd /workspace/ComfyUI/models
 Z=https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files
@@ -30,13 +30,17 @@ if [ "$1" == "--train" ]; then
   echo "trainer done"
 fi
 
-# Pull the trained character LoRA (private repo) into ComfyUI
-/venv/main/bin/python - <<'PY'
+# Optional: pull a trained character LoRA from YOUR Hugging Face repo into ComfyUI.
+# Usage: bash setup.sh [--train] [your-hf-name/your-lora-repo]   (skipped if not given or no access)
+REPO="${2:-${1#--train}}"
+if [ -n "$REPO" ] && [ "$REPO" != "--train" ]; then
+/venv/main/bin/python - "$REPO" <<'PY' || echo "Could not download the LoRA (private repo or wrong name) - skipped."
+import sys, shutil
 from huggingface_hub import hf_hub_download, list_repo_files
-import shutil
-repo = "yuvraj1205/mira-lora"
+repo = sys.argv[1]
 for f in list_repo_files(repo):
     if f.endswith(".safetensors") and "/" not in f:
         shutil.copy(hf_hub_download(repo, f), "/workspace/ComfyUI/models/loras/" + f)
         print("LoRA ready:", f)
 PY
+fi
