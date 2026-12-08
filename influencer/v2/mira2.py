@@ -21,11 +21,13 @@ TRIGGER = "zmira"
 LORA_V1, LORA_V2 = "mira.safetensors", "mira_v2.safetensors"
 REAL = "REALSTAGRAM_ZIMG.safetensors"
 AGE = "a woman in her mid-20s"
-BODY = "with a curvy hourglass mid-size figure and a full bust"          # owner spec: 34D, ~25% body fat
+BODY = "with a curvy mid-size hourglass figure, a full bust and wide hips"   # owner spec: 34D, ~25% body fat
 SIGN = "with her signature blunt straight bangs and freckles"
-PHONE = ("candid iPhone photo, 24mm wide main camera, handheld, natural imperfect framing, deep focus, slight noise, "
-         "realistic skin texture with pores, no retouching, real everyday background with some clutter, "
+PHONE = ("amateur smartphone snapshot, IMG_4821.HEIC, shot on an iPhone wide camera, everything in focus with a sharp detailed background, "
+         "no bokeh, slightly tilted casual framing, uneven natural light, slight overexposure, visible noise and JPEG compression, "
+         "unedited, realistic skin texture with pores, real everyday background with clutter, not a professional photo, "
          "fully clothed, no text, no watermark")
+REAL_W = float(os.environ.get("REAL_W", "0.6"))   # realism LoRA strength (face holds up to ~0.6)
 
 # ------------------------------------------------------------------ Z-Image workflow with several LoRAs
 def wf_photo(prompt, prefix, loras, w=1024, h=1280, seed=None, steps=8):
@@ -47,7 +49,7 @@ def wf_photo(prompt, prefix, loras, w=1024, h=1280, seed=None, steps=8):
     return wf
 
 def mira_prompt(shot, outfit, place, light, body=True):
-    b = f" {BODY}," if body else ""
+    b = f" {BODY},"   # body in every prompt -> one consistent figure
     return f"{TRIGGER}, {AGE}{b} {SIGN}, {shot}, wearing {outfit}, {place}, {light}. {PHONE}"
 
 # ------------------------------------------------------------------ 1. candidates (dataset v2 source)
@@ -87,7 +89,7 @@ def stage_candidates(n=200, seed=11):
         o, p, l = rnd.choice(OUTFITS), rnd.choice(PLACES), rnd.choice(LIGHTS)
         if "swimsuit" in o: p = rnd.choice(["on a beach", "by a hotel pool"])
         pr = mira_prompt(shot, o, p, l, body)
-        out = post(wf_photo(pr, f"infl/cand/c{i:03d}", [(LORA_V1, 0.9), (REAL, 0.35)], seed=rnd.randint(1, 10**9)))
+        out = post(wf_photo(pr, f"infl/cand/c{i:03d}", [(LORA_V1, 0.9), (REAL, REAL_W)], seed=rnd.randint(1, 10**9)))
         shutil.copy(out[0], out_p)
         meta[f"{i:03d}"] = dict(shot=shot, crop=crop, outfit=o, place=p, light=l)
         json.dump(meta, open(mp, "w"), indent=1)
@@ -143,7 +145,7 @@ def stage_select(k=40, drop=""):
     sheet([f"{W}/dataset_v2/{i}.png" for i in keep], f"{W}/sheets/dataset_v2.jpg", cols=8, w=160, labels=keep)
 
 # ------------------------------------------------------------------ 4. photos with v2
-def stage_photo(scene, n=4, wv2=0.9, wreal=0.35):
+def stage_photo(scene, n=4, wv2=0.9, wreal=REAL_W):
     for i in range(int(n)):
         pr = f"{TRIGGER}, {AGE} {BODY}, {SIGN}, {scene}. {PHONE}"
         out = post(wf_photo(pr, "infl/posts_v2/p", [(LORA_V2, float(wv2)), (REAL, float(wreal))]))
@@ -206,7 +208,7 @@ def stage_reel(name, music=None):
     clips = []
     for i, (photo_scene, motion) in enumerate(REELS[name]):
         pr = f"{TRIGGER}, {AGE} {BODY}, {SIGN}, {photo_scene}. {PHONE}"
-        img = post(wf_photo(pr, f"infl/reels/{name}_{i}", [(LORA_V2, 0.9), (REAL, 0.35)], w=720, h=1280))[0]
+        img = post(wf_photo(pr, f"infl/reels/{name}_{i}", [(LORA_V2, 0.9), (REAL, REAL_W)], w=720, h=1280))[0]
         clips.append(stage_clip(img, motion, f"{name}_{i}"))
     lst = f"{W}/reels/{name}.txt"; open(lst, "w").write("".join(f"file '{c}'\n" for c in clips))
     out = f"{W}/reels/{name}.mp4"; cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst]

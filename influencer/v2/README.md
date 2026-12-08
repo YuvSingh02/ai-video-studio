@@ -45,4 +45,4 @@ Pick the best checkpoints (same test prompts, side by side), copy them to `Comfy
 /venv/main/bin/python mira2.py clip posts_v2/0001.png "she laughs and fixes her hair, handheld phone video"
 /venv/main/bin/python mira2.py reel coffee_walk      # 3 photos -> 3 clips -> 15 s 9:16 reel
 ```
-Settings: photo LoRA 0.9 + realism 0.35 (realism above ~0.6 starts to change her face).
+Settings: photo LoRA 0.9 + realism 0.6 (set REAL_W=0.4 if her face drifts).
