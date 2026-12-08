@@ -21,7 +21,7 @@ TRIGGER = "zmira"
 LORA_V1, LORA_V2 = "mira.safetensors", "mira_v2.safetensors"
 REAL = "REALSTAGRAM_ZIMG.safetensors"
 AGE = "a woman in her mid-20s"
-BODY = "with a curvy mid-size hourglass figure, a full bust and wide hips"   # owner spec: 34D, ~25% body fat
+BODY = "with a natural hourglass figure, a defined waist and a full bust"   # owner spec: 34D, ~25% body fat (stronger wording overshoots)
 SIGN = "with her signature blunt straight bangs and freckles"
 PHONE = ("amateur smartphone snapshot, IMG_4821.HEIC, shot on an iPhone wide camera, everything in focus with a sharp detailed background, "
          "no bokeh, slightly tilted casual framing, uneven natural light, slight overexposure, visible noise and JPEG compression, "
