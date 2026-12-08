@@ -1,5 +1,7 @@
 # AI Influencer — "Mira" (consistent AI character with a LoRA)
 
+> **New: [v2 pipeline](v2/README.md)**: phone-photo realism, scored dataset, photo **and** video LoRAs, reels. This page documents v1.
+
 This folder makes an **original, clearly-labeled AI influencer** whose face stays the same in every photo.
 Everything here is open-source and allowed for commercial use (Z-Image Turbo, Qwen-Image-Edit, Apache 2.0).
 
