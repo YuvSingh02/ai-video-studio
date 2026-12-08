@@ -14,7 +14,7 @@ Goals: **same face + same body in every photo**, **real phone-photo look** (not 
 1. Generate **~200 candidates** with LoRA v1 (strength 0.9) + a realism LoRA, in phone-photo style.
 2. **Auto-score every face** against her reference photos (face-similarity model) and keep only the closest ones, then a quick human check. Target **35–40 photos**.
 3. Mix, following the RunComfy Z-Image dataset guide: **~40 % close-up / ~35 % half-body / ~25 % full-body**, with front, ¾ and profile views and different expressions. Full-body only when the face is still clear.
-4. **Body: mid-size, soft curvy build (~25 % body fat)** in every half/full-body photo, so the LoRA learns it. Prompt it through fit and clothing ("mid-size curvy build, fitted high-waisted jeans"), always with a full outfit named. (Lesson from v1: describing body parts without an outfit made the model drop clothes.)
+4. **Body (owner spec): full bust (34D), proportionate curvy hourglass, mid-size, ~25 % body fat. Clearly a woman in her mid-20s (mature face styling).** Body: mid-size, soft curvy build (~25 % body fat) in every half/full-body photo, so the LoRA learns it. Prompt it through fit and clothing ("mid-size curvy build, fitted high-waisted jeans"), always with a full outfit named. (Lesson from v1: describing body parts without an outfit made the model drop clothes.)
 5. **Outfit variety:** no repeated top; light, dark and colours balanced; swimwear and gym wear included.
 6. **Captions:** trigger + only what is *visible and changeable* (shot type, pose, outfit, place, light, "phone photo"). Do **not** caption face, freckles, bangs or body; those should stick to the trigger.
 7. Keep 4 photos out of training to judge likeness fairly.
