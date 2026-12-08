@@ -37,6 +37,11 @@ Narration · AI video scenes · real licensed photos · animated charts · music
 <td width="50%"><img src="assets/last_light_preview.gif" alt="Short film preview"><br><sub><b>Short film</b>: consistent characters</sub></td>
 </tr></table>
 
+### 🆕 AI influencer (consistent character)
+
+Train a LoRA so an original AI creator keeps **the same face in every photo**: design → 48 photos → train → unlimited posts.
+Full copy-paste guide: **[influencer/README.md](influencer/README.md)** · best settings: **[influencer/GENERATING.md](influencer/GENERATING.md)**
+
 ### Storyboard of the example documentary
 <img src="assets/nokia_storyboard.jpg" alt="Frames from the Nokia documentary">
 
@@ -113,6 +118,12 @@ ai-video-studio/
 ├── examples/
 │   ├── nokia-documentary/             # thumbnails, captions (.srt), YouTube description
 │   └── last-light/                    # notes on the short film
+├── influencer/
+│   ├── README.md                      # AI influencer: beginner copy-paste guide
+│   ├── GENERATING.md                  # best settings + prompt recipe for posts
+│   ├── inf.py                         # design → dataset → select → test → upload → gen
+│   ├── train.yaml                     # AI-Toolkit LoRA config (Z-Image Turbo)
+│   └── setup.sh                       # downloads models (+ trainer) on a fresh GPU
 ├── docs/
 │   ├── beginner-guide.html            # step-by-step guide for absolute beginners
 │   ├── how-it-works.md                # pipeline internals
@@ -137,7 +148,7 @@ The finished videos are attached to the **[latest release](../../releases/latest
 ## 🛠 Roadmap
 
 - [ ] Talking-head host (lip-synced presenter from a single photo)
-- [ ] Character LoRA training notebook for consistent AI personas
+- [x] Character LoRA training for consistent AI personas (`influencer/`)
 - [ ] Vertical 9:16 Shorts/Reels export
 - [ ] One-click "run everything" mode with progress dashboard
 
