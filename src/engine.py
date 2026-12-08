@@ -1,0 +1,639 @@
+import os, sys, json, re, glob, math, random, shutil, subprocess, time, urllib.request, urllib.parse, html
+from concurrent.futures import ThreadPoolExecutor
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import story
+
+W = os.environ.get("DOCW", "/workspace/docvideo")
+OUTD = os.environ.get("DOCOUT", "/workspace")
+CU = "/workspace/ComfyUI"; OUT = CU + "/output/docvideo"; INP = CU + "/input"
+SLUG = re.sub(r"[^A-Za-z0-9]+", "_", story.TITLE).strip("_")
+
+def _find_api():
+    for port in (18188, 8188):
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/system_stats", timeout=3); return f"http://127.0.0.1:{port}"
+        except Exception: pass
+    return "http://127.0.0.1:18188"
+API = _find_api()
+FPS = 24; RES = (1920, 1080)
+for d in ["audio", "ai", "img", "clips", "music", "fonts", "gfx"]:
+    os.makedirs(f"{W}/{d}", exist_ok=True)
+
+ACC = (45, 127, 249); RED = (255, 77, 77); WHITE = (255, 255, 255); GREY = (170, 178, 196)
+PHOTO = ("cinematic documentary film still, photorealistic, natural lighting, 35mm film look, subtle film grain, "
+         "shallow depth of field, highly detailed, no text, no logos")
+
+# ---------------------------------------------------------------- helpers
+def flat():
+    """visual list with global ids"""
+    out = []; ai = img = 0
+    for pi, p in enumerate(story.P):
+        for vi, v in enumerate(p["vis"]):
+            v = dict(v); v["p"] = pi; v["n"] = len(out)
+            if v["t"] == "ai": v["k"] = ai; ai += 1
+            if v["t"] == "img": v["k"] = img; img += 1
+            out.append(v)
+    return out
+
+def sh(cmd, **kw): return subprocess.run(cmd, check=True, **kw)
+
+def font(size, bold=True):
+    from PIL import ImageFont
+    for f in ([f"{W}/fonts/Montserrat-ExtraBold.ttf"] if bold else [f"{W}/fonts/Montserrat-SemiBold.ttf"]) + \
+             ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]:
+        if os.path.exists(f): return ImageFont.truetype(f, size)
+    return ImageFont.load_default()
+
+def post(wf):
+    data = json.dumps({"prompt": wf, "client_id": "doc"}).encode()
+    req = urllib.request.Request(API + "/prompt", data=data, headers={"Content-Type": "application/json"})
+    try: pid = json.loads(urllib.request.urlopen(req).read())["prompt_id"]
+    except urllib.error.HTTPError as e: raise RuntimeError(e.read().decode()[:2000])
+    t = time.time()
+    while True:
+        time.sleep(2)
+        h = json.loads(urllib.request.urlopen(API + "/history/" + pid).read())
+        if pid in h:
+            st = h[pid].get("status", {})
+            if st.get("status_str") == "error": raise RuntimeError(json.dumps(st)[:1500])
+            print(f"   {time.time()-t:.0f}s", flush=True); return
+
+def latest(pat):
+    f = sorted(glob.glob(pat), key=os.path.getmtime); return f[-1] if f else None
+
+# ---------------------------------------------------------------- fonts
+def stage_fonts():
+    base = "https://github.com/JulietaUla/Montserrat/raw/master/fonts/ttf/"
+    for f in ["Montserrat-ExtraBold.ttf", "Montserrat-SemiBold.ttf"]:
+        if not os.path.exists(f"{W}/fonts/{f}"):
+            subprocess.run(["wget", "-q", "-O", f"{W}/fonts/{f}", base + f])
+    print(os.listdir(f"{W}/fonts"))
+
+# ---------------------------------------------------------------- TTS
+def tts_text(t):
+    for k in sorted(story.TTS_FIX, key=len, reverse=True):
+        t = re.sub(r"(?<![\w])" + re.escape(k) + r"(?![\w])", story.TTS_FIX[k], t)
+    return t
+
+def split_sents(t):
+    return [s for s in re.split(r"(?<=[.!?:])\s+(?=[A-Z0-9\"'])", t.strip()) if s]
+
+def stage_tts(voice="am_michael", speed=1.0):
+    import numpy as np, soundfile as sf
+    from kokoro import KPipeline
+    pipe = KPipeline(lang_code="a")
+    SR = 24000; timing = []; t0 = 0.0
+    for pi, p in enumerate(story.P):
+        parts = []; cues = []; tt = 0.0
+        sents = split_sents(p["text"])
+        for si, s in enumerate(sents):
+            a = np.concatenate([np.asarray(x[2]) for x in pipe(tts_text(s), voice=voice, speed=speed)])
+            # trim leading/trailing silence
+            nz = np.where(np.abs(a) > 0.01)[0]
+            if len(nz): a = a[max(0, nz[0]-480): nz[-1]+1200]
+            cues.append((tt, tt + len(a)/SR, s)); tt += len(a)/SR
+            parts.append(a)
+            gap = 0.22 if si < len(sents)-1 else 0.55 + p.get("tail", 0)
+            parts.append(np.zeros(int(gap*SR), dtype=np.float32)); tt += gap
+        audio = np.concatenate(parts).astype(np.float32)
+        sf.write(f"{W}/audio/p{pi:03d}.wav", audio, SR)
+        timing.append(dict(start=t0, dur=len(audio)/SR, cues=[(t0+a, t0+b, s) for a, b, s in cues]))
+        t0 += len(audio)/SR
+        print(f"p{pi:03d} {len(audio)/SR:5.1f}s", flush=True)
+    json.dump(timing, open(f"{W}/timing.json", "w"), indent=1)
+    sh(["bash", "-c", f"cd {W}/audio && ls p*.wav | sed 's/^/file /' > list.txt && ffmpeg -y -loglevel error -f concat -i list.txt -c copy {W}/narration.wav"])
+    words = sum(len(p["text"].split()) for p in story.P)
+    speech = sum(b - a for t in timing for a, b, _ in t["cues"])
+    print(f"TOTAL {t0/60:.2f} min | words {words} | speaking rate {words/(speech/60):.0f} wpm | overall {words/(t0/60):.0f} wpm")
+
+# ---------------------------------------------------------------- AI keyframes + clips
+def wf_t2i(prompt, prefix, w, h, seed):
+    return {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "qwen_image_fp8_e4m3fn.safetensors", "weight_dtype": "default"}},
+        "2": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": "Qwen-Image-Lightning-8steps-V1.0.safetensors", "strength_model": 1.0}},
+        "3": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["2", 0], "shift": 3.1}},
+        "4": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors", "type": "qwen_image"}},
+        "5": {"class_type": "VAELoader", "inputs": {"vae_name": "qwen_image_vae.safetensors"}},
+        "6": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["4", 0], "text": prompt}},
+        "7": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["4", 0], "text": ""}},
+        "8": {"class_type": "EmptySD3LatentImage", "inputs": {"width": w, "height": h, "batch_size": 1}},
+        "9": {"class_type": "KSampler", "inputs": {"model": ["3", 0], "seed": seed, "steps": 8, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "positive": ["6", 0], "negative": ["7", 0], "latent_image": ["8", 0], "denoise": 1.0}},
+        "10": {"class_type": "VAEDecode", "inputs": {"samples": ["9", 0], "vae": ["5", 0]}},
+        "11": {"class_type": "SaveImage", "inputs": {"images": ["10", 0], "filename_prefix": prefix}},
+    }
+
+NEG = "blurry, distorted, low quality, deformed, warped face, extra limbs, static frame, jittery, flicker, text, watermark, subtitles, logo"
+
+def wf_i2v(prompt, image, prefix, seed, w=960, h=544, n=81):
+    return {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors", "weight_dtype": "default"}},
+        "2": {"class_type": "UNETLoader", "inputs": {"unet_name": "wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors", "weight_dtype": "default"}},
+        "3": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": "wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors", "strength_model": 1.0}},
+        "4": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["2", 0], "lora_name": "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors", "strength_model": 1.0}},
+        "5": {"class_type": "ModelSamplingSD3", "inputs": {"model": ["3", 0], "shift": 5.0}},
+        "6": {"class_type": "ModelSamplingSD3", "inputs": {"model": ["4", 0], "shift": 5.0}},
+        "7": {"class_type": "CLIPLoader", "inputs": {"clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors", "type": "wan"}},
+        "8": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["7", 0], "text": prompt}},
+        "9": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["7", 0], "text": NEG}},
+        "10": {"class_type": "VAELoader", "inputs": {"vae_name": "wan_2.1_vae.safetensors"}},
+        "11": {"class_type": "LoadImage", "inputs": {"image": image}},
+        "12": {"class_type": "WanImageToVideo", "inputs": {"positive": ["8", 0], "negative": ["9", 0], "vae": ["10", 0], "width": w, "height": h, "length": n, "batch_size": 1, "start_image": ["11", 0]}},
+        "13": {"class_type": "KSamplerAdvanced", "inputs": {"model": ["5", 0], "add_noise": "enable", "noise_seed": seed, "steps": 4, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "positive": ["12", 0], "negative": ["12", 1], "latent_image": ["12", 2], "start_at_step": 0, "end_at_step": 2, "return_with_leftover_noise": "enable"}},
+        "14": {"class_type": "KSamplerAdvanced", "inputs": {"model": ["6", 0], "add_noise": "disable", "noise_seed": seed, "steps": 4, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "positive": ["12", 0], "negative": ["12", 1], "latent_image": ["13", 0], "start_at_step": 2, "end_at_step": 10000, "return_with_leftover_noise": "disable"}},
+        "15": {"class_type": "VAEDecode", "inputs": {"samples": ["14", 0], "vae": ["10", 0]}},
+        "16": {"class_type": "SaveImage", "inputs": {"images": ["15", 0], "filename_prefix": prefix}},
+    }
+
+def stage_keys(only=None):
+    for v in flat():
+        if v["t"] != "ai": continue
+        k = v["k"]; dst = f"{INP}/nk{k:03d}.png"
+        if only is None and os.path.exists(dst): continue
+        if only is not None and k not in only: continue
+        print("key", k, flush=True)
+        post(wf_t2i(f"{v['img']}. {PHOTO}", f"docvideo/keys/k{k:03d}", 1344, 768, random.randint(1, 10**9)))
+        shutil.copy(latest(f"{OUT}/keys/k{k:03d}_*.png"), dst)
+        if os.path.exists(f"{W}/ai/{k:03d}.mp4"): os.remove(f"{W}/ai/{k:03d}.mp4")
+
+def stage_vids(only=None):
+    for v in flat():
+        if v["t"] != "ai": continue
+        k = v["k"]; mp4 = f"{W}/ai/{k:03d}.mp4"
+        if only is None and os.path.exists(mp4): continue
+        if only is not None and k not in only: continue
+        print("vid", k, flush=True)
+        d = f"{OUT}/v{k:03d}"; shutil.rmtree(d, ignore_errors=True)
+        post(wf_i2v(f"{v['motion']}. Cinematic documentary footage, photorealistic, smooth natural motion.", f"nk{k:03d}.png", f"docvideo/v{k:03d}/f", random.randint(1, 10**9)))
+        sh(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "16", "-i", f"{d}/f_%05d_.png", "-c:v", "libx264", "-crf", "13", "-pix_fmt", "yuv420p", mp4])
+        shutil.rmtree(d, ignore_errors=True)
+
+# ---------------------------------------------------------------- Wikimedia Commons
+UA = {"User-Agent": "DocBuilder/1.0 (educational documentary; contact via YouTube channel)"}
+OK_LIC = re.compile(r"(cc[ -]by|cc0|public domain|pd|attribution)", re.I)
+
+def commons_search(q, n=8):
+    url = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(dict(
+        action="query", format="json", generator="search", gsrnamespace=6, gsrlimit=n, gsrsearch=q + " filetype:bitmap",
+        prop="imageinfo", iiprop="url|size|extmetadata", iiurlwidth=2560))
+    for _try in range(6):
+        try:
+            data = json.loads(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30).read()); break
+        except urllib.error.HTTPError as e:
+            if e.code != 429: raise
+            time.sleep(10 * (_try + 1))
+    pages = sorted(data.get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
+    res = []
+    for p in pages:
+        ii = p["imageinfo"][0]; m = ii.get("extmetadata", {})
+        lic = m.get("LicenseShortName", {}).get("value", "")
+        if not OK_LIC.search(lic) or ii["width"] < 700: continue
+        if m.get("Restrictions", {}).get("value", ""): pass
+        artist = html.unescape(re.sub("<[^>]+>", "", m.get("Artist", {}).get("value", "Unknown"))).strip()
+        res.append(dict(title=p["title"], url=ii.get("thumburl") or ii["url"], page=ii["descriptionurl"], lic=lic,
+                        artist=artist[:60], w=ii["width"], h=ii["height"]))
+    return res
+
+def stage_commons(pick=None):
+    pick = pick or {}
+    credits = {}
+    if os.path.exists(f"{W}/credits.json"): credits = json.load(open(f"{W}/credits.json"))
+    for v in flat():
+        if v["t"] != "img": continue
+        k = v["k"]; dst = f"{W}/img/{k:03d}.jpg"
+        if os.path.exists(dst) and str(k) not in pick: continue
+        try: cands = commons_search(v["q"])
+        except Exception as e: print("search fail", k, e); cands = []
+        if not cands:
+            print(f"img {k}: NO RESULT for '{v['q']}'"); continue
+        c = cands[min(pick.get(str(k), v.get("pick", 0)), len(cands)-1)]
+        req = urllib.request.Request(c["url"], headers=UA)
+        for _try in range(6):
+            try:
+                open(dst, "wb").write(urllib.request.urlopen(req, timeout=60).read()); break
+            except urllib.error.HTTPError as e:
+                if e.code != 429: raise
+                time.sleep(10 * (_try + 1))
+        credits[str(k)] = c
+        print(f"img {k}: {c['title'][:60]} | {c['lic']} | {len(cands)} cands", flush=True)
+        time.sleep(4)
+    json.dump(credits, open(f"{W}/credits.json", "w"), indent=1)
+
+# ---------------------------------------------------------------- music
+def wf_music(tags, seconds, prefix, seed):
+    return {
+        "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "ace_step_v1_3.5b.safetensors"}},
+        "2": {"class_type": "ModelSamplingSD3", "inputs": {"model": ["1", 0], "shift": 5.0}},
+        "3": {"class_type": "TextEncodeAceStepAudio", "inputs": {"clip": ["1", 1], "tags": tags, "lyrics": "[instrumental]", "lyrics_strength": 0.99}},
+        "4": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["3", 0]}},
+        "5": {"class_type": "EmptyAceStepLatentAudio", "inputs": {"seconds": seconds, "batch_size": 1}},
+        "6": {"class_type": "KSampler", "inputs": {"model": ["2", 0], "seed": seed, "steps": 50, "cfg": 5.0, "sampler_name": "euler", "scheduler": "simple", "positive": ["3", 0], "negative": ["4", 0], "latent_image": ["5", 0], "denoise": 1.0}},
+        "7": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["6", 0], "vae": ["1", 2]}},
+        "8": {"class_type": "SaveAudio", "inputs": {"audio": ["7", 0], "filename_prefix": prefix}},
+    }
+
+def chapter_spans():
+    tm = json.load(open(f"{W}/timing.json")); spans = {}
+    for p, t in zip(story.P, tm):
+        a, b = spans.get(p["ch"], (t["start"], t["start"]))
+        spans[p["ch"]] = (min(a, t["start"]), max(b, t["start"] + t["dur"]))
+    return spans
+
+def stage_music(only=None):
+    for ch, (a, b) in chapter_spans().items():
+        dst = f"{W}/music/ch{ch}.flac"
+        if os.path.exists(dst) and (only is None or ch not in only): continue
+        secs = int(b - a + 4)
+        print("music ch", ch, secs, "s", flush=True)
+        post(wf_music(story.MUSIC[ch], secs, f"docvideo/music/ch{ch}", random.randint(1, 10**9)))
+        shutil.copy(latest(f"{OUT}/music/ch{ch}_*.flac"), dst)
+
+# ---------------------------------------------------------------- graphics (PIL)
+def ease(x): x = max(0.0, min(1.0, x)); return 1 - (1 - x) ** 3
+
+_BG = None
+def bg_frame(t):
+    import numpy as np
+    from PIL import Image, ImageFilter
+    global _BG
+    if _BG is None:
+        w, h = 2200, 1240
+        y = np.linspace(0, 1, h)[:, None]; x = np.linspace(0, 1, w)[None, :]
+        r = 10 + 8 * y + 0 * x; g = 14 + 10 * y + 0 * x; b = 30 + 22 * y + 0 * x
+        img = np.stack([r + 0 * x, g + 0 * x, b + 0 * x], -1)
+        for cx, cy, rad, col in [(0.25, 0.3, 0.35, (30, 70, 160)), (0.8, 0.75, 0.4, (20, 40, 110)), (0.6, 0.15, 0.25, (40, 30, 90))]:
+            d = np.sqrt((x - cx) ** 2 * 3.1 + (y - cy) ** 2)
+            m = np.clip(1 - d / rad, 0, 1) ** 2
+            img += m[..., None] * np.array(col)[None, None, :] * 0.55
+        # subtle grid
+        img[::80, :, :] += 6; img[:, ::80, :] += 6
+        _BG = Image.fromarray(np.clip(img, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(1))
+    ox = int(140 + 120 * math.sin(t * 0.15)); oy = int(80 + 60 * math.cos(t * 0.12))
+    return _BG.crop((ox, oy, ox + 1920, oy + 1080)).copy()
+
+def fitfont(d, s, size, maxw, bold=True):
+    while size > 30 and d.textlength(s, font=font(size, bold)) > maxw: size -= 4
+    return font(size, bold)
+
+def ctext(d, xy, s, f, fill, anchor="mm", alpha=1.0, stroke=0):
+    if alpha <= 0: return
+    fill = tuple(int(c) for c in fill[:3]) + (int(255 * alpha),)
+    d.text(xy, s, font=f, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=(0, 0, 0, int(160 * alpha)))
+
+def wrap(s, f, maxw, d):
+    words = s.split(); lines = []; cur = ""
+    for w_ in words:
+        t = (cur + " " + w_).strip()
+        if d.textlength(t, font=f) <= maxw: cur = t
+        else: lines.append(cur); cur = w_
+    if cur: lines.append(cur)
+    return lines
+
+def gfx_frame(v, t, T):
+    from PIL import Image, ImageDraw
+    im = bg_frame(t).convert("RGBA"); ov = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
+    k = v["kind"]; col = RED if v.get("red") else ACC
+    fin = ease(t / 0.5) * ease((T - t) / 0.4)  # global fade
+    if k == "stat":
+        if "count" in v:
+            a, b = v["count"]; x = a + (b - a) * ease((t - 0.2) / 1.6)
+            main = v["fmt"].format(x)
+        else: main = v["main"]
+        f = fitfont(d, main, 150, 1700)
+        dy = 30 * (1 - ease((t - 0.1) / 0.7))
+        ctext(d, (960, 470 + dy), main, f, WHITE, alpha=fin * ease(t / 0.4))
+        w = d.textlength(main, font=f) * ease((t - 0.3) / 0.8)
+        d.rectangle([960 - w / 2, 570, 960 + w / 2, 578], fill=col + (int(255 * fin),))
+        for i, line in enumerate(wrap(v.get("sub", ""), font(46, False), 1500, d)):
+            ctext(d, (960, 650 + i * 60), line, font(46, False), GREY, alpha=fin * ease((t - 0.7) / 0.6))
+    elif k == "maintitle":
+        s = v["main"]; f = fitfont(d, s, 118, 1700)
+        ctext(d, (960, 470), s, f, WHITE, alpha=fin * ease((t - 0.2) / 0.8))
+        w = min(d.textlength(s, font=f), 1700) * ease((t - 0.6) / 1.0)
+        d.rectangle([960 - w / 2, 560, 960 + w / 2, 568], fill=ACC + (int(255 * fin),))
+        ctext(d, (960, 640), v["sub"].upper(), font(44, False), GREY, alpha=fin * ease((t - 1.0) / 0.8))
+    elif k == "tenphones":
+        ctext(d, (960, 230), v["title"], font(70), WHITE, alpha=fin * ease(t / 0.6))
+        for i in range(10):
+            x0 = 960 - 5 * 150 + i * 150 + 25; y0 = 380
+            ap = ease((t - 0.3 - i * 0.08) / 0.4)
+            lit = i < 4 and t > 1.4 + i * 0.15
+            c = col if lit else (70, 80, 105)
+            if lit:
+                for g in range(4, 0, -1):
+                    d.rounded_rectangle([x0 - g * 6, y0 - g * 6, x0 + 100 + g * 6, y0 + 230 + g * 6], 26, fill=col + (int(18 * fin),))
+            d.rounded_rectangle([x0, y0 + 20 * (1 - ap), x0 + 100, y0 + 230 + 20 * (1 - ap)], 18, fill=c + (int(255 * ap * fin),))
+            d.rounded_rectangle([x0 + 14, y0 + 22 + 20 * (1 - ap), x0 + 86, y0 + 100 + 20 * (1 - ap)], 8, fill=(15, 20, 35, int(255 * ap * fin)))
+            for r_ in range(3):
+                for c_ in range(3):
+                    d.ellipse([x0 + 20 + c_ * 24, y0 + 125 + r_ * 28 + 20 * (1 - ap), x0 + 34 + c_ * 24, y0 + 139 + r_ * 28 + 20 * (1 - ap)], fill=(15, 20, 35, int(200 * ap * fin)))
+        ctext(d, (960, 720), v["sub"], font(54, False), GREY, alpha=fin * ease((t - 1.8) / 0.6))
+    elif k == "trio":
+        ctext(d, (960, 250), v["title"], font(64), WHITE, alpha=fin * ease(t / 0.6))
+        for i, (num, unit, lab) in enumerate(v["items"]):
+            cx = 960 + (i - 1) * 560; tt = t - 0.4 - i * 0.35
+            val = num * ease(tt / 1.4)
+            ctext(d, (cx, 520), f"{val:.0f}{unit}", font(170), col, alpha=fin * ease(tt / 0.3))
+            for j, line in enumerate(wrap(lab, font(42, False), 440, d)):
+                ctext(d, (cx, 660 + j * 54), line, font(42, False), GREY, alpha=fin * ease((tt - 0.4) / 0.5))
+    elif k == "timeline":
+        items = v["items"]; n = len(items); x0, x1, y = 260, 1660, 560
+        w = (x1 - x0) * ease((t - 0.2) / 1.6)
+        d.rectangle([x0, y - 3, x0 + w, y + 3], fill=(120, 130, 160, int(255 * fin)))
+        for i, (yr, lab) in enumerate(items):
+            cx = x0 + (x1 - x0) * i / (n - 1); a = ease((t - 0.4 - i * 0.5) / 0.4)
+            d.ellipse([cx - 16, y - 16, cx + 16, y + 16], fill=ACC + (int(255 * a * fin),))
+            ctext(d, (cx, y - 80), yr, font(80), WHITE, alpha=a * fin)
+            for j, line in enumerate(wrap(lab, font(38, False), 420, d)):
+                ctext(d, (cx, y + 70 + j * 48), line, font(38, False), GREY, alpha=a * fin)
+    elif k == "line":
+        ctext(d, (960, 150), v["title"], font(56), WHITE, alpha=fin * ease(t / 0.6))
+        pts = v["pts"]; x0, x1, y0, y1 = 300, 1620, 850, 300; mx = 55
+        d.line([x0, y0, x1, y0], fill=(90, 100, 130, int(255 * fin)), width=3)
+        n = len(pts); prog = ease((t - 0.5) / 2.8) * (n - 1)
+        P_ = [(x0 + (x1 - x0) * i / (n - 1), y0 - (y0 - y1) * val / mx) for i, (_, val) in enumerate(pts)]
+        for i in range(n - 1):
+            seg = max(0.0, min(1.0, prog - i))
+            if seg <= 0: break
+            xa, ya = P_[i]; xb, yb = P_[i + 1]
+            d.line([xa, ya, xa + (xb - xa) * seg, ya + (yb - ya) * seg], fill=RED + (int(255 * fin),), width=10)
+        for i, (lab, val) in enumerate(pts):
+            a = ease((prog - i + 0.3) / 0.4)
+            x, y = P_[i]
+            d.ellipse([x - 14, y - 14, x + 14, y + 14], fill=WHITE + (int(255 * a * fin),))
+            ctext(d, (x, y - 55), f"{val:g}%", font(54), WHITE, alpha=a * fin)
+            ctext(d, (x, y0 + 50), lab, font(40, False), GREY, alpha=fin * ease(t / 0.6))
+    elif k == "quote":
+        f = font(76); lines = wrap(v["text"], f, 1500, d)
+        full = " ".join(lines); nchar = int(len(full) * ease((t - 0.3) / 2.2) + 0.999)
+        ctext(d, (220, 260), "“", font(240), ACC, anchor="lm", alpha=fin * ease(t / 0.4))
+        shown = 0
+        for i, line in enumerate(lines):
+            seg = line[:max(0, nchar - shown)]; shown += len(line) + 1
+            ctext(d, (960, 440 + i * 100), seg, f, WHITE, alpha=fin)
+        ctext(d, (960, 470 + len(lines) * 100), "— " + v["by"], font(40, False), GREY, alpha=fin * ease((t - 2.6) / 0.6))
+    elif k == "lesson":
+        ctext(d, (960, 400), f"LESSON {v['num']}", font(60), ACC, alpha=fin * ease(t / 0.5))
+        for i, line in enumerate(wrap(v["main"].upper(), font(100), 1600, d)):
+            ctext(d, (960, 520 + i * 120 + 20 * (1 - ease((t - 0.3) / 0.6))), line, font(100), WHITE, alpha=fin * ease((t - 0.3) / 0.6))
+    elif k == "endscreen":
+        ctext(d, (960, 170), "THANKS FOR WATCHING", font(70), WHITE, alpha=fin * ease(t / 0.6))
+        for bx in (220, 1020):
+            d.rounded_rectangle([bx, 300, bx + 680, 300 + 383], 20, outline=(90, 100, 130, int(200 * fin)), width=4)
+        pulse = 1 + 0.04 * math.sin(t * 4)
+        bw, bh = 520 * pulse, 120 * pulse
+        d.rounded_rectangle([960 - bw / 2, 820 - bh / 2, 960 + bw / 2, 820 + bh / 2], 60, fill=(230, 40, 40, int(255 * fin * ease((t - 0.6) / 0.5))))
+        ctext(d, (960, 820), "SUBSCRIBE", font(64), WHITE, alpha=fin * ease((t - 0.6) / 0.5))
+    if v.get("src"):
+        ctext(d, (1880, 1040), v["src"], font(24, False), (120, 128, 150), anchor="rm", alpha=fin * 0.9)
+    return Image.alpha_composite(im, ov).convert("RGB")
+
+# ---------------------------------------------------------------- overlays (chapter / lower third / credit)
+def draw_overlay(im, v, t, T):
+    from PIL import Image, ImageDraw
+    if not (v.get("ch") or v.get("lt") or v.get("credit")): return im
+    im = im.convert("RGBA"); ov = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
+    if v.get("ch"):
+        n, title = v["ch"]; a = ease((t - 0.2) / 0.5) * ease((min(T, 4.5) - t) / 0.5)
+        if a > 0:
+            for i in range(300):  # bottom gradient
+                d.line([0, 1080 - i, 1920, 1080 - i], fill=(0, 0, 0, int(170 * a * (1 - i / 300))))
+            dx = 40 * (1 - ease((t - 0.2) / 0.6))
+            ctext(d, (110 + dx, 880), f"CHAPTER {n}", font(44), (110, 170, 255), anchor="lm", alpha=a)
+            ctext(d, (110 + dx, 950), title, fitfont(d, title, 78, 1700), WHITE, anchor="lm", alpha=a)
+    if v.get("lt"):
+        a = ease((t - 0.4) / 0.4) * ease((min(T - 0.2, 4.2) - t) / 0.4)
+        if a > 0:
+            f = font(36); w = d.textlength(v["lt"], font=f)
+            d.rectangle([90, 90, 90 + 10, 150], fill=ACC + (int(255 * a),))
+            d.rectangle([100, 90, 100 + (w + 50) * ease((t - 0.4) / 0.5), 150], fill=(0, 0, 0, int(150 * a)))
+            ctext(d, (125, 120), v["lt"], f, WHITE, anchor="lm", alpha=a)
+    if v.get("credit"):
+        ctext(d, (1890, 1055), v["credit"], font(20, False), (220, 220, 220), anchor="rm", alpha=0.85, stroke=2)
+    return Image.alpha_composite(im, ov).convert("RGB")
+
+# ---------------------------------------------------------------- Ken Burns photo
+def photo_frames(path, T, seed):
+    from PIL import Image, ImageFilter, ImageEnhance
+    rnd = random.Random(seed)
+    src = Image.open(path).convert("RGB")
+    if src.width > 3000: src = src.resize((3000, int(src.height * 3000 / src.width)), Image.LANCZOS)
+    ar = src.width / src.height; N = max(1, round(T * FPS))
+    mode = rnd.choice(["in", "out", "left", "right"])
+    if ar < 1.45:  # portrait / squarish: blurred backdrop + contained photo
+        bgi = src.resize((1920, int(1920 / ar)), Image.LANCZOS).crop((0, 0, 1920, 1080)) if ar < 1.78 else src
+        bgi = ImageEnhance.Brightness(bgi.resize((1920, 1080)).filter(ImageFilter.GaussianBlur(40))).enhance(0.45)
+        h = 940; w = int(h * ar)
+        if w > 1700: w = 1700; h = int(w / ar)
+        base = src.resize((int(w * 1.08), int(h * 1.08)), Image.LANCZOS)
+        for i in range(N):
+            s = 1.0 + 0.06 * (i / N if mode != "out" else 1 - i / N)
+            fw, fh = w * s / 1.08, h * s / 1.08
+            fr = bgi.copy()
+            ph = base.resize((int(fw), int(fh)), Image.BICUBIC)
+            fr.paste(ph, (int(960 - fw / 2), int(540 - fh / 2)))
+            yield fr
+        return
+    # landscape: cover crop with smooth affine zoom/pan
+    scale = max(1920 / src.width, 1080 / src.height) * 1.12
+    for i in range(N):
+        p = i / max(1, N - 1); p = p * p * (3 - 2 * p) * 0.6 + p * 0.4
+        z = {"in": 1.0 + 0.10 * p, "out": 1.10 - 0.10 * p}.get(mode, 1.06)
+        cw, ch_ = 1920 / (scale * z), 1080 / (scale * z)
+        cx, cy = src.width / 2, src.height / 2
+        if mode in ("left", "right"):
+            span = (src.width - cw) / 2 * 0.8; cx += (-span + 2 * span * p) * (1 if mode == "right" else -1)
+        x0, y0 = cx - cw / 2, cy - ch_ / 2
+        yield src.transform((1920, 1080), Image.AFFINE, (cw / 1920, 0, x0, 0, ch_ / 1080, y0), resample=Image.BICUBIC)
+
+# ---------------------------------------------------------------- clip rendering
+ENC = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(FPS)]
+
+def encode_frames(frames, dst, N):
+    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1920x1080",
+                          "-r", str(FPS), "-i", "-"] + ENC + ["-frames:v", str(N), dst], stdin=subprocess.PIPE)
+    c = 0; last = None
+    for fr in frames:
+        if c >= N: break
+        p.stdin.write(fr.tobytes()); last = fr; c += 1
+    while c < N and last is not None: p.stdin.write(last.tobytes()); c += 1
+    p.stdin.close(); p.wait()
+
+def render_clip(job):
+    v, T, N, dst = job["v"], job["T"], job["N"], job["dst"]
+    if os.path.exists(dst): return
+    from PIL import Image
+    if v["t"] == "gfx":
+        frames = (gfx_frame(v, i / FPS, T) for i in range(N))
+    elif v["t"] == "img":
+        path = f"{W}/img/{v['k']:03d}.jpg"
+        if not os.path.exists(path):
+            frames = (gfx_frame(dict(kind="stat", main=" ", sub=""), i / FPS, T) for i in range(N))
+        else:
+            frames = photo_frames(path, T, v["n"])
+    else:
+        src = f"{W}/ai/{v['k']:03d}.mp4"
+        native = 81 / 16
+        slow = max(1.0, (T + 0.1) / native)
+        vf = (f"setpts={slow:.4f}*PTS,minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,"
+              f"scale=1920:1088:flags=lanczos,crop=1920:1080,eq=contrast=1.04:saturation=1.06")
+        dec = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-i", src, "-vf", vf, "-frames:v", str(N), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+        def gen():
+            while True:
+                b = dec.stdout.read(1920 * 1080 * 3)
+                if len(b) < 1920 * 1080 * 3: break
+                yield Image.frombytes("RGB", (1920, 1080), b)
+        frames = gen()
+    frames = (draw_overlay(fr, v, i / FPS, T) for i, fr in enumerate(frames))
+    encode_frames(frames, dst + ".tmp.mp4", N)
+    os.replace(dst + ".tmp.mp4", dst)
+
+def plan():
+    tm = json.load(open(f"{W}/timing.json")); vis = flat()
+    credits = json.load(open(f"{W}/credits.json")) if os.path.exists(f"{W}/credits.json") else {}
+    jobs = []; frame_cursor = 0
+    for pi, (p, t) in enumerate(zip(story.P, tm)):
+        vs = [v for v in vis if v["p"] == pi]
+        wts = [{"ai": 1.0, "img": 1.0, "gfx": 1.15}[v["t"]] for v in vs]
+        D = t["dur"]; durs = [D * w / sum(wts) for w in wts]
+        # cap AI clips at 7.2s, give excess to others
+        for _ in range(3):
+            ex = sum(max(0, d - 7.2) for d, v in zip(durs, vs) if v["t"] == "ai")
+            others = [i for i, v in enumerate(vs) if v["t"] != "ai"]
+            if ex <= 0 or not others: break
+            durs = [min(d, 7.2) if v["t"] == "ai" else d for d, v in zip(durs, vs)]
+            for i in others: durs[i] += ex / len(others)
+        acc = t["start"]
+        for v, d in zip(vs, durs):
+            end_frame = round((acc + d) * FPS); N = end_frame - frame_cursor
+            if v["t"] == "img" and str(v["k"]) in credits:
+                c = credits[str(v["k"])]; v["credit"] = f"Photo: {c['artist']} / {c['lic']} / Wikimedia Commons"
+            jobs.append(dict(v=v, T=N / FPS, N=N, dst=f"{W}/clips/{v['n']:04d}.mp4"))
+            frame_cursor = end_frame; acc += d
+    return jobs
+
+def stage_render(workers=6, only=None):
+    jobs = plan()
+    if only is not None:
+        jobs = [j for j in jobs if j["v"]["n"] in only]
+        for j in jobs:
+            if os.path.exists(j["dst"]): os.remove(j["dst"])
+    t = time.time()
+    with ThreadPoolExecutor(workers) as ex:
+        for i, _ in enumerate(ex.map(render_clip, jobs)):
+            if i % 10 == 0: print(f"rendered {i+1}/{len(jobs)}  {time.time()-t:.0f}s", flush=True)
+    print("render done", time.time() - t)
+
+def stage_gfxonly(workers=6):
+    jobs = [j for j in plan() if j["v"]["t"] in ("gfx", "img")]
+    with ThreadPoolExecutor(workers) as ex: list(ex.map(render_clip, jobs))
+    print("gfx+img clips done")
+
+# ---------------------------------------------------------------- final assembly
+def fmt_ts(s): s = int(s); return f"{s//60}:{s%60:02d}" if s < 3600 else f"{s//3600}:{s%3600//60:02d}:{s%60:02d}"
+
+def stage_assemble():
+    jobs = plan()
+    with open(f"{W}/clips/list.txt", "w") as f:
+        for j in jobs: f.write(f"file '{j['dst']}'\n")
+    sh(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", f"{W}/clips/list.txt", "-c", "copy", f"{W}/video_only.mp4"])
+    total = sum(j["N"] for j in jobs) / FPS
+    spans = chapter_spans()
+    # music bed: chapter tracks placed at chapter starts with crossfades
+    ins = []; fc = ""; labs = []
+    for i, ch in enumerate(sorted(spans)):
+        a, b = spans[ch]; L = b - a + 2.0
+        ins += ["-i", f"{W}/music/ch{ch}.flac"]
+        fc += (f"[{i}:a]aformat=sample_rates=44100:channel_layouts=stereo,atrim=0:{L:.2f},asetpts=PTS-STARTPTS,"
+               f"afade=t=in:d=1.5,afade=t=out:st={L-2.5:.2f}:d=2.5,adelay={int(max(0,a-0.5)*1000)}|{int(max(0,a-0.5)*1000)}[m{i}];")
+        labs.append(f"[m{i}]")
+    n = len(labs)
+    ins += ["-i", f"{W}/narration.wav"]
+    fc += "".join(labs) + f"amix=inputs={n}:normalize=0:duration=longest,volume=0.12[music];"
+    fc += f"[{n}:a]aformat=sample_rates=44100:channel_layouts=stereo,highpass=f=70,acompressor=threshold=0.1:ratio=3:attack=5:release=80,volume=1.0,asplit=2[narr][sc];"
+    fc += "[music][sc]sidechaincompress=threshold=0.012:ratio=12:attack=20:release=600:makeup=1[duck];"
+    fc += f"[narr][duck]amix=inputs=2:normalize=0:duration=first,apad,atrim=0:{total:.3f},loudnorm=I=-14:TP=-1.5:LRA=11[aout]"
+    sh(["ffmpeg", "-y", "-loglevel", "error"] + ins + ["-i", f"{W}/video_only.mp4", "-filter_complex", fc,
+        "-map", f"{n+1}:v", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+        "-movflags", "+faststart", "-t", f"{total:.3f}", f"{OUTD}/{SLUG}.mp4"])
+    print(f"FINAL {OUTD}/{SLUG}.mp4  {total/60:.2f} min")
+    stage_meta()
+
+def stage_meta():
+    tm = json.load(open(f"{W}/timing.json"))
+    # SRT
+    def ts(x): h = int(x // 3600); m = int(x % 3600 // 60); s = x % 60; return f"{h:02d}:{m:02d}:{int(s):02d},{int((s % 1) * 1000):03d}"
+    lines = []; n = 1
+    for t in tm:
+        for a, b, s in t["cues"]:
+            words = s.split(); chunks = [];
+            cur = []
+            for w_ in words:
+                cur.append(w_)
+                if len(" ".join(cur)) > 80: chunks.append(cur); cur = []
+            if cur: chunks.append(cur)
+            tot = sum(len(" ".join(c)) for c in chunks); ta = a
+            for c in chunks:
+                tb = ta + (b - a) * len(" ".join(c)) / tot
+                txt = " ".join(c)
+                if len(txt) > 42:
+                    mid = len(c) // 2; txt = " ".join(c[:mid]) + "\n" + " ".join(c[mid:])
+                lines.append(f"{n}\n{ts(ta)} --> {ts(tb)}\n{txt}\n"); n += 1; ta = tb
+    open(f"{OUTD}/{SLUG}.srt", "w").write("\n".join(lines))
+    # description
+    spans = chapter_spans(); credits = json.load(open(f"{W}/credits.json")) if os.path.exists(f"{W}/credits.json") else {}
+    chap = "\n".join(f"{fmt_ts(0 if ch == 0 else spans[ch][0])} {story.CHAPTERS[ch]}" for ch in sorted(spans))
+    cred = "\n".join(f"- {c['title'].replace('File:', '')} by {c['artist']} ({c['lic']}) {c['page']}" for _, c in sorted(credits.items(), key=lambda x: int(x[0])))
+    desc = ("TITLE OPTIONS:\n" + "\n".join(f"{n+1}) {t}" for n, t in enumerate(story.TITLE_OPTIONS)) +
+            "\n\nDESCRIPTION:\n" + story.DESCRIPTION + "\n\nCHAPTERS:\n" + chap +
+            "\n\nSOURCES:\n" + "\n".join("- " + x for x in story.SOURCES) +
+            "\n\nIMAGE CREDITS (Wikimedia Commons, used under their licenses):\n" + cred +
+            "\n\nThis video uses AI-generated reenactment footage, AI narration and AI-generated music. Historical events are illustrated, not real footage.\n"
+            "Brand and product names are trademarks of their respective owners. This channel is not affiliated with them.\n"
+            "\nHASHTAGS:\n" + story.HASHTAGS + "\n\nTAGS:\n" + story.TAGS + "\n")
+    open(f"{OUTD}/{SLUG}_Description.txt", "w").write(desc)
+    print(desc[:1500])
+
+# ---------------------------------------------------------------- thumbnail
+def stage_thumb():
+    from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
+    p = story.THUMB_PROMPT
+    for i in range(2):
+        post(wf_t2i(p, f"docvideo/thumb/t{i}", 1344, 768, random.randint(1, 10**9)))
+        src = Image.open(latest(f"{OUT}/thumb/t{i}_*.png")).convert("RGB").resize((1280, 731), Image.LANCZOS)
+        im = Image.new("RGB", (1280, 720)); im.paste(src, (0, -5))
+        im = ImageEnhance.Contrast(im).enhance(1.15)
+        ov = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
+        for x in range(700):
+            d.line([1280 - x, 0, 1280 - x, 720], fill=(0, 0, 0, int(200 * (1 - x / 700) ** 1.2)))
+        im = Image.alpha_composite(im.convert("RGBA"), ov); d = ImageDraw.Draw(im)
+        lines = story.THUMB_TEXT[i % len(story.THUMB_TEXT)]
+        y = 360 - (len(lines) - 1) * 70
+        for li, (txt, yellow) in enumerate(lines):
+            f = fitfont(d, txt, 130, 640)
+            d.text((1235, y + li * 140), txt, font=f, fill=(255, 214, 0) if yellow else WHITE, anchor="rm", stroke_width=6, stroke_fill=(0, 0, 0))
+        im.convert("RGB").save(f"{OUTD}/{SLUG}_Thumbnail_{i+1}.jpg", quality=92)
+    print("thumbnails saved")
+
+def stage_clean():
+    """Delete the previous video's work files (keeps the downloaded AI models)."""
+    for p in [W, OUT] + glob.glob(f"{INP}/nk*.png"):
+        shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else os.remove(p)
+    print("Cleaned. Ready for a new story.")
+
+def stage_status():
+    vis = flat(); ai = [v for v in vis if v["t"] == "ai"]; im = [v for v in vis if v["t"] == "img"]
+    print("narration :", "done" if os.path.exists(f"{W}/timing.json") else "not yet")
+    print("photos    :", len(glob.glob(f"{W}/img/*.jpg")), "/", len(im))
+    print("music     :", len(glob.glob(f"{W}/music/*.flac")), "/", len(story.CHAPTERS))
+    print("keyframes :", len(glob.glob(f"{INP}/nk*.png")), "/", len(ai))
+    print("AI clips  :", len(glob.glob(f"{W}/ai/*.mp4")), "/", len(ai))
+    print("shots     :", len([f for f in glob.glob(f"{W}/clips/*.mp4") if not f.endswith(".tmp.mp4")]), "/", len(vis))
+
+if __name__ == "__main__":
+    st = sys.argv[1]; args = sys.argv[2:]
+    only = [int(a) for a in args if a.isdigit()] or None
+    fn = globals()["stage_" + st]
+    if st in ("keys", "vids", "render", "music"): fn(only=only) if only else fn()
+    elif st == "commons":
+        fn(pick=json.loads(args[0]) if args else None)
+    else: fn()

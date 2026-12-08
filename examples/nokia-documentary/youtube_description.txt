@@ -1,0 +1,74 @@
+TITLE OPTIONS:
+1) How Nokia Lost Everything (The Real Story)
+2) Nokia Owned 40% of All Phones. Then This Happened.
+3) The Rise and Fall of Nokia: From Paper Mill to Phone King
+
+DESCRIPTION:
+In 2007, four out of every ten phones sold on Earth were Nokias. Six years later, Nokia agreed to sell its entire phone business to Microsoft. This is the real story of how the king of phones lost its crown - from a paper mill on a Finnish river, to the world's biggest phone maker, the iPhone shock, the "burning platform" memo, the Microsoft bet, and Nokia's surprising comeback in 5G and AI networks.
+
+Which company should we cover next? Tell us in the comments!
+
+CHAPTERS:
+0:00 Intro
+0:48 A Paper Mill by the Rapids
+1:44 The Empire That Almost Died
+2:26 The Big Bet
+4:10 The King of Phones
+5:28 The Phone That Changed Everything
+7:16 The Burning Platform
+9:26 What Really Happened
+
+SOURCES:
+- Gartner via Computerworld (2007 phone sales, Nokia 37.8% / >40% Q4 2007): https://www.computerworld.com/article/1563633/2007-was-a-blockbuster-year-for-mobile-phones.html
+- Gartner via ITPro (smartphone share 49.4% 2007, 43.7% 2008): https://www.itpro.com/610153/nokias-smartphone-lead-starts-to-slip
+- History of Nokia (founding 1865, 1871, 1967 merger): https://en.wikipedia.org/wiki/History_of_Nokia
+- Nokia - first GSM call, 1 July 1991: https://www.nokia.com/blog/thirty-years-on-from-the-call-that-transformed-how-we-communicate/
+- Ericsson history archive - first GSM call: https://www.ericsson.com/en/about-us/history/changing-the-world/world-leadership/who-was-first
+- Encyclopedia.com - Jorma Ollila: https://encyclopedia.com/economics/news-wires-white-papers-and-books/ollila-jorma-1950
+- TIME - Making the Call (Ollila 1992 focus on wireless): https://time.com/archive/6741344/making-the-call/
+- KDI School case study (Nokia #1 in 1998): https://archives.kdischool.ac.kr/bitstream/11125/29143/1/w01-01.pdf
+- Global Policy Forum ($300B peak, March 2000): https://www.archive.globalpolicy.org/socecon/tncs/2002/nokia.htm
+- Bloomberg / ETLA (4% of GDP in 2000): https://prod.cm.bloomberg.com/news/articles/2012-04-19/finland-imagines-life-without-nokia
+- Guinness World Records - Nokia 1100: https://www.guinnessworldrecords.com/world-records/106742-biggest-selling-mobile-phone
+- Engadget - Elop 'burning platform' memo: https://www.engadget.com/2011/02/08/nokia-ceo-stephen-elop-rallies-troops-in-brutally-honest-burnin/
+- Stephen Elop (tenure stats): https://en.wikipedia.org/wiki/Stephen_Elop
+- Microsoft - acquisition of Nokia Devices & Services (EUR 5.44B): https://news.microsoft.com/2013/09/03/microsoft-to-acquire-nokias-devices-services-business-license-nokias-patents-and-mapping-services/
+- CIO - Microsoft $7.6B write-off: https://www.cio.com/article/244462/the-takeaway-microsoft-acknowledges-its-nokia-buy-was-a-bad-deal.html
+- Nokia Annual Report 2025 (15/20 fastest 5G networks): https://www.nokia.com/about-us/investors/annual-report/
+- NVIDIA - $1B investment in Nokia (Oct 28, 2025): https://investor.nvidia.com/news/press-release-details/2025/NVIDIA-and-Nokia-to-Pioneer-the-AI-Platform-for-6G--Powering-Americas-Return-to-Telecommunications-Leadership/default.aspx
+- SiliconANGLE - Nokia shares +21% on Nvidia news: https://siliconangle.com/2025/10/28/nvidia-invests-1b-nokia-part-new-wireless-networking-partnership/
+
+IMAGE CREDITS (Wikimedia Commons, used under their licenses):
+- Nokia headquarters in Espoo.jpg by Villeke (CC BY-SA 3.0) https://commons.wikimedia.org/wiki/File:Nokia_headquarters_in_Espoo.jpg
+- Tammerkoski in Tampere Nov2011 001.jpg by Methem (Mikko J. Putkonen) (CC BY 3.0) https://commons.wikimedia.org/wiki/File:Tammerkoski_in_Tampere_Nov2011_001.jpg
+- Nokianvirta 4.jpg by kallerna (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:Nokianvirta_4.jpg
+- Nokia advertisement in Helsinki 1936 (1064B; JOKAHBL3B G05-3).tif by Hugo Sundström (CC BY 4.0) https://commons.wikimedia.org/wiki/File:Nokia_advertisement_in_Helsinki_1936_(1064B;_JOKAHBL3B_G05-3).tif
+- Nokia Toilet paper.JPG by Catlemur (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:Nokia_Toilet_paper.JPG
+- Itt-nokia television and vhs-video.jpeg by Percivalor (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:Itt-nokia_television_and_vhs-video.jpeg
+- Mobira Cityman 450.JPG by Fennoradio (CC BY-SA 3.0) https://commons.wikimedia.org/wiki/File:Mobira_Cityman_450.JPG
+- Nokia 1011.jpg by Jkbw (CC BY 3.0) https://commons.wikimedia.org/wiki/File:Nokia_1011.jpg
+- Nokian Renkaat.jpg by Vapriikin kuva-arkisto (CC BY 2.0) https://commons.wikimedia.org/wiki/File:Nokian_Renkaat.jpg
+- Nokia 2110i NHE-4NX.jpg by Mustaraamattu (CC BY-SA 3.0) https://commons.wikimedia.org/wiki/File:Nokia_2110i_NHE-4NX.jpg
+- Nokia Communicator 9000 (geschlossen).jpg by The original uploader was Loui at German Wikipedia. (CC BY-SA 3.0) https://commons.wikimedia.org/wiki/File:Nokia_Communicator_9000_(geschlossen).jpg
+- Pörssitalo (Helsinki, Finland).jpg by Cope Baronet (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:P%C3%B6rssitalo_(Helsinki,_Finland).jpg
+- Nokia 3310 grey front (tidied and enhanced).jpg by Multicherry (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:Nokia_3310_grey_front_(tidied_and_enhanced).jpg
+- Nadal działajaca Nokia 1100 (2018 rok) Zakupiona w 2005 roku. Obecnie obsługuje polską sieć Play.jpg by Warszawska róg Szerokiej w Tomaszowie Mazowieckim, w wojewód (CC0) https://commons.wikimedia.org/wiki/File:Nadal_dzia%C5%82ajaca_Nokia_1100_(2018_rok)_Zakupiona_w_2005_roku._Obecnie_obs%C5%82uguje_polsk%C4%85_sie%C4%87_Play.jpg
+- Nokia N95 Front 1.jpg by Asim18 (CC BY-SA 3.0) https://commons.wikimedia.org/wiki/File:Nokia_N95_Front_1.jpg
+- IPhone First Generation 8GB (3680480234).jpg by Carl Berkeley from Riverside California (CC BY-SA 2.0) https://commons.wikimedia.org/wiki/File:IPhone_First_Generation_8GB_(3680480234).jpg
+- Nokia n97 mobile phone.JPG by 3dh3m (CC BY-SA 3.0) https://commons.wikimedia.org/wiki/File:Nokia_n97_mobile_phone.JPG
+- HTC Dream flipside.jpg by Marcus Sümnick (CC BY 3.0) https://commons.wikimedia.org/wiki/File:HTC_Dream_flipside.jpg
+- Nokia N9.jpg by Animist (CC BY-SA 3.0) https://commons.wikimedia.org/wiki/File:Nokia_N9.jpg
+- Nokia Lumia 800 front.jpg by Petar Milošević (CC BY 4.0) https://commons.wikimedia.org/wiki/File:Nokia_Lumia_800_front.jpg
+- Nokia Lumia 920 - Caledos Runner.jpg by N i c o l a (CC BY 2.0) https://commons.wikimedia.org/wiki/File:Nokia_Lumia_920_-_Caledos_Runner.jpg
+- Building 92 of Microsoft Redmond Campus - panoramio.jpg by Jiaqian AirplaneFan (CC BY 3.0) https://commons.wikimedia.org/wiki/File:Building_92_of_Microsoft_Redmond_Campus_-_panoramio.jpg
+- Slush 2019.jpg by Lina Fredrika (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:Slush_2019.jpg
+- Nokia 3310 2017.png by Pixabay user bijutoha (CC0) https://commons.wikimedia.org/wiki/File:Nokia_3310_2017.png
+
+This video uses AI-generated reenactment footage, AI narration and AI-generated music. Historical events are illustrated, not real footage.
+Nokia, iPhone, Android, Windows Phone and other names are trademarks of their respective owners. This channel is not affiliated with them.
+
+HASHTAGS:
+#Nokia #BusinessHistory #Documentary #iPhone #Microsoft #TechHistory #CompanyStory #RiseAndFall
+
+TAGS:
+nokia, nokia history, how nokia lost everything, nokia documentary, rise and fall of nokia, nokia vs iphone, burning platform memo, stephen elop, microsoft nokia, business documentary, tech history, nokia 3310, nokia 1100, symbian

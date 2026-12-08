@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>How to Make AI Videos - Step by Step Guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:900px;margin:0 auto;padding:24px;line-height:1.6;color:#1d2433;background:#f7f8fb}
+h1{color:#1a3d8f}h2{margin-top:44px;padding:10px 14px;background:#1a3d8f;color:#fff;border-radius:8px}h3{color:#1a3d8f;margin-top:28px}
+.step{background:#fff;border:1px solid #dde3ef;border-radius:10px;padding:14px 18px;margin:14px 0}
+.num{display:inline-block;background:#2d7ff9;color:#fff;border-radius:50%;width:30px;height:30px;text-align:center;line-height:30px;font-weight:bold;margin-right:8px}
+.box{position:relative;background:#0f172a;color:#e2e8f0;border-radius:8px;padding:14px 14px 14px 14px;margin:10px 0;white-space:pre-wrap;font-family:Consolas,monospace;font-size:14px}
+.copy{position:absolute;top:8px;right:8px;background:#2d7ff9;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:bold}
+.copy:active{background:#1a3d8f}
+.tip{background:#e8f5e9;border-left:5px solid #2e7d32;padding:10px 14px;border-radius:6px;margin:10px 0}
+.warn{background:#fff4e5;border-left:5px solid #f57c00;padding:10px 14px;border-radius:6px;margin:10px 0}
+.money{background:#ffebee;border-left:5px solid #c62828;padding:10px 14px;border-radius:6px;margin:10px 0}
+table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid #dde3ef;padding:8px;text-align:left;vertical-align:top}th{background:#eef2fb}
+code{background:#eef2fb;padding:1px 5px;border-radius:4px}
+.toc a{display:block;padding:2px 0}
+</style></head><body>
+
+<h1>🎬 How to Make AI Videos (Step by Step)</h1>
+<p>This guide shows you how to make <b>two kinds of videos</b> using free, open-source AI on a rented computer:</p>
+<ul>
+<li><b>Documentary (10–15 minutes)</b> for YouTube, like "How Nokia Lost Everything": narrator voice, AI video scenes, real photos, charts, music, captions, thumbnail and description.</li>
+<li><b>Short film (1 minute)</b> with characters, like "Last Light".</li>
+</ul>
+<p>You do <b>not</b> need to know coding. You only copy, paste and click. Every grey box has a <b>Copy</b> button.</p>
+
+<div class="toc"><b>Contents</b>
+<a href="#words">0. Words you'll see</a>
+<a href="#money">1. What it costs and how long it takes</a>
+<a href="#account">2. Make a Vast.ai account (one time only)</a>
+<a href="#rent">3. Rent a powerful computer (GPU)</a>
+<a href="#jupyter">4. Open Jupyter and upload the notebook</a>
+<a href="#story">5. Get a new story written for you</a>
+<a href="#run">6. Make the documentary (run the steps)</a>
+<a href="#download">7. Download your video</a>
+<a href="#destroy">8. Turn off the computer (very important!)</a>
+<a href="#youtube">9. Upload to YouTube</a>
+<a href="#film">10. Make a 1-minute short film</a>
+<a href="#help">11. If something goes wrong</a>
+</div>
+
+<h2 id="words">0. Words you'll see</h2>
+<table>
+<tr><th>Word</th><th>What it means</th></tr>
+<tr><td>GPU</td><td>A very powerful graphics card. AI needs it. We <b>rent</b> one by the hour instead of buying one.</td></tr>
+<tr><td>Vast.ai</td><td>A website where you rent GPUs cheaply.</td></tr>
+<tr><td>Instance</td><td>Your rented computer. It costs money every hour while it exists.</td></tr>
+<tr><td>Jupyter</td><td>A web page that lets you control the rented computer from your browser.</td></tr>
+<tr><td>Notebook (.ipynb)</td><td>A file made of "cells". Each cell is one step. You run them one by one.</td></tr>
+<tr><td>Cell</td><td>One box in the notebook. Click it and press <b>Shift + Enter</b> to run it.</td></tr>
+<tr><td><code>[*]</code></td><td>Shown next to a cell while it is working. When it becomes a number like <code>[5]</code>, it's finished.</td></tr>
+</table>
+
+<h2 id="money">1. What it costs and how long it takes</h2>
+<table>
+<tr><th>Video</th><th>Time</th><th>Cost (approx.)</th></tr>
+<tr><td>10–15 min documentary</td><td>2.5–3 hours of the GPU working</td><td>$1.50–$3 (RTX PRO 4000 / RTX 4090 ≈ $0.35–0.70 per hour)</td></tr>
+<tr><td>1-minute short film</td><td>~1 hour</td><td>~$0.50–$1</td></tr>
+</table>
+<div class="tip">💡 You can make several videos on the same rented computer, one after another. The big AI downloads (step 2 of the notebook) only happen once per rented computer.</div>
+
+<h2 id="account">2. Make a Vast.ai account (one time only)</h2>
+<div class="step"><span class="num">1</span>Go to <b>vast.ai</b> and click <b>Sign Up</b>. Use your email or Google account.</div>
+<div class="step"><span class="num">2</span>Click <b>Billing</b> in the left menu and add <b>$10–$20</b> of credit.</div>
+
+<h2 id="rent">3. Rent a powerful computer (GPU)</h2>
+<div class="step"><span class="num">1</span>On Vast.ai click <b>Templates</b> (left menu). Search <b>ComfyUI</b> and click the official ComfyUI template (the ▶ button).</div>
+<div class="step"><span class="num">2</span>Find the <b>Disk Space</b> slider and set it to <b>200 GB</b>. ⚠️ You can't change this later.</div>
+<div class="step"><span class="num">3</span>Choose a GPU with <b>at least 24 GB VRAM</b>. Good choices: <b>RTX 4090</b>, <b>RTX PRO 4000</b>, <b>RTX 5090</b>, <b>L40S</b>, <b>A6000</b>.<br>
+Pick a machine with: <b>Reliability 98%+</b>, <b>download speed 500 Mbps+</b>, price around <b>$0.35–$0.80/hr</b>.<br>
+❌ Avoid "CMP" cards (they're mining cards and too slow) and machines with a short "Max Duration".</div>
+<div class="step"><span class="num">4</span>Click <b>RENT</b>. Then click <b>Instances</b> (left menu) and wait until it says <b>Running</b> (a few minutes).</div>
+<div class="money">💸 From now on you are paying by the hour. Don't forget section 8!</div>
+
+<h2 id="jupyter">4. Open Jupyter and upload the notebook</h2>
+<div class="step"><span class="num">1</span>On your instance, click the blue <b>Open</b> button. A page opens with apps. Click <b>Launch Application</b> under <b>Jupyter</b>.</div>
+<div class="step"><span class="num">2</span>In Jupyter you see a list of folders. Double-click the <b>workspace</b> folder. Then click the <b>Upload</b> button (top right, arrow icon) and choose the notebook from your <b>Downloads\content creation</b> folder:
+<ul><li>Documentary → <code>AI_Documentary_Maker.ipynb</code></li><li>Short film → <code>AI_Short_Film_Pipeline.ipynb</code></li></ul>
+Click the blue <b>Upload</b> button next to the file name to confirm.</div>
+<div class="step"><span class="num">3</span>Double-click the notebook to open it. You'll see the steps as boxes (cells).</div>
+
+<h2 id="story">5. Get a new story written for you</h2>
+<p>The only thing you change for a new video is <b>Step 4 (the story)</b>. The easiest way is to ask Claude to write it.</p>
+<div class="step"><span class="num">1</span>Open <b>claude.ai</b> and start a new chat.</div>
+<div class="step"><span class="num">2</span>Attach the file <code>story_example_Nokia.py</code> from your <b>content creation</b> folder (paperclip button).</div>
+<div class="step"><span class="num">3</span>Copy this message, change the topic in the first line, and send it:
+<div class="box"><button class="copy">Copy</button>TOPIC: How BlackBerry went from the king of smartphones to almost nothing
+
+I make YouTube documentaries with my "AI Documentary Maker" notebook. The attached story_example_Nokia.py is an example of the Step 4 story cell. Please research this topic on the web and write a complete NEW story cell in exactly the same format.
+
+Rules:
+- Start the cell with this first line exactly: %%writefile /workspace/docvideo_code/story.py
+- Keep the same helper functions (A, I, G, para) and the same variable names: TITLE, CHAPTERS, P, TTS_FIX, SOURCES, MUSIC, TITLE_OPTIONS, DESCRIPTION, HASHTAGS, TAGS, THUMB_PROMPT, THUMB_TEXT.
+- About 1,700 words of narration (about 12 minutes), in simple American English, with a strong hook in the first 30 seconds and a "subscribe / which company next?" ending using G("endscreen") with tail=9.0.
+- 7 chapters plus "Intro". Every number and date must be checked against reliable sources, and list those sources in SOURCES.
+- 2 or 3 visuals per paragraph. AI scenes A(...) must NOT name or show real people, brands or logos. Photo searches I(...) should be products, buildings or places that exist on Wikimedia Commons (never people).
+- Use the graphic types from the example (stat, line, quote, lesson, timeline, trio, maintitle, endscreen) where they fit.
+- Add pronunciation fixes to TTS_FIX for model numbers and abbreviations.
+- Give one MUSIC mood line per chapter.
+
+Reply with ONLY the full cell inside one code block.</div></div>
+<div class="step"><span class="num">4</span>Click the <b>Copy</b> button on Claude's code block. In Jupyter, click inside the <b>Step 4</b> cell, press <b>Ctrl + A</b> (select all), then <b>Ctrl + V</b> (paste). The cell must start with <code>%%writefile /workspace/docvideo_code/story.py</code>.</div>
+<div class="tip">💡 To make the <b>Nokia</b> video again, just leave Step 4 as it is.</div>
+
+<h2 id="run">6. Make the documentary (run the steps)</h2>
+<p>Click on a cell, press <b>Shift + Enter</b>, and wait until <code>[*]</code> turns into a number. Then do the next one.</p>
+<table>
+<tr><th>Step</th><th>What it does</th><th>Wait</th></tr>
+<tr><td>1 – Setup</td><td>Installs the narrator voice</td><td>1 min</td></tr>
+<tr><td>2 – Download models</td><td>Downloads the AI "brains" (~95 GB). Only once per rented computer.</td><td>5–15 min</td></tr>
+<tr><td>3 – Engine</td><td>Saves the program. Don't change it.</td><td>1 sec</td></tr>
+<tr><td>4 – Your story</td><td>Saves your story</td><td>1 sec</td></tr>
+<tr><td>5 – Narration</td><td>Creates the voice. A player appears so you can listen. It shows the speed: <b>145–165 wpm</b> is perfect.</td><td>1–2 min</td></tr>
+<tr><td>6 – Photos</td><td>Downloads real, free-to-use photos with credits</td><td>2 min</td></tr>
+<tr><td>7 – Music</td><td>Makes music for every chapter</td><td>3 min</td></tr>
+<tr><td>8 – Keyframes</td><td>Makes the first picture of each AI scene and shows them</td><td>15 min</td></tr>
+<tr><td>9 – Thumbnails</td><td>Makes 2 YouTube thumbnails</td><td>1 min</td></tr>
+<tr><td>10 – Animate</td><td>Turns every picture into a video clip. <b>Longest step.</b> Keep the tab open.</td><td>~2 hours</td></tr>
+<tr><td>11 – Final edit</td><td>Builds the finished video with music, titles and charts, and shows it</td><td>15 min</td></tr>
+</table>
+<div class="tip">💡 Don't like a picture in Step 8? Note its number (for example <code>nk007</code> = 7). Add a new cell (press <b>B</b> outside a cell) and run this, changing 7 to your number:
+<div class="box"><button class="copy">Copy</button>!cd /workspace/docvideo_code && python engine.py keys 7</div></div>
+<div class="tip">💡 Check progress any time by running the <b>status</b> cell near the bottom.</div>
+
+<h2 id="download">7. Download your video</h2>
+<div class="step"><span class="num">1</span>In Jupyter's file list, open the <b>workspace</b> folder (the path at the top should say <code>/ workspace /</code>). Click the refresh button (⟳) if you don't see new files.</div>
+<div class="step"><span class="num">2</span>Right-click each file and choose <b>Download</b>:
+<ul><li><code>Your_Title.mp4</code>, the video</li><li><code>Your_Title_Thumbnail_1.jpg</code> and <code>_2.jpg</code>, the thumbnails</li><li><code>Your_Title.srt</code>, the captions</li><li><code>Your_Title_Description.txt</code>, with title ideas, description, chapters, sources, photo credits and hashtags</li></ul></div>
+<div class="step"><span class="num">3</span>Want another video on the same rented computer? Run the <b>clean</b> cell at the bottom, change Step 4, then run Steps 4 → 11 again.</div>
+
+<h2 id="destroy">8. Turn off the computer (very important!)</h2>
+<div class="money">💸 The rented computer costs money <b>every hour</b> until you destroy it, even if you're not using it.</div>
+<div class="step"><span class="num">1</span>Make sure you downloaded all your files (section 7).</div>
+<div class="step"><span class="num">2</span>On Vast.ai → <b>Instances</b> → click the <b>trash can</b> icon on your instance → confirm. Done!</div>
+<div class="tip">💡 "Stop" (the square ■ button) pauses the GPU and keeps your files, but you still pay a small fee for the storage. "Destroy" (trash can) deletes everything and stops all charges.</div>
+
+<h2 id="youtube">9. Upload to YouTube</h2>
+<div class="step"><span class="num">1</span>YouTube Studio → <b>Create → Upload video</b> → choose the <code>.mp4</code>.</div>
+<div class="step"><span class="num">2</span><b>Title</b>: pick one of the 3 ideas in <code>_Description.txt</code>. <b>Description</b>: copy everything from DESCRIPTION down to HASHTAGS (chapters, sources and credits included).</div>
+<div class="step"><span class="num">3</span><b>Thumbnail</b>: upload <code>_Thumbnail_1.jpg</code> (or 2).</div>
+<div class="step"><span class="num">4</span><b>Altered or synthetic content</b>: choose <b>Yes</b>. The video uses realistic AI scenes and an AI voice, and YouTube requires you to say so.</div>
+<div class="step"><span class="num">5</span><b>Tags</b>: open "Show more" and paste the TAGS line. <b>Subtitles</b>: upload the <code>.srt</code> file (English).</div>
+<div class="step"><span class="num">6</span><b>End screen</b>: add 2 video boxes and a Subscribe button over the last 9 seconds (the video already has empty boxes there).</div>
+<div class="warn">⚠️ Keep the photo credits in the description. The photos are free to use only <b>if you credit them</b>.</div>
+
+<h2 id="film">10. Make a 1-minute short film</h2>
+<div class="step"><span class="num">1</span>Rent a GPU (section 3; 150 GB disk is enough) and upload <code>AI_Short_Film_Pipeline.ipynb</code> (section 4).</div>
+<div class="step"><span class="num">2</span>Ask Claude for a new story. Attach the notebook and send:
+<div class="box"><button class="copy">Copy</button>IDEA: a shy dragon who is afraid of fire learns to make lanterns for a village festival
+
+Using the attached AI_Short_Film_Pipeline.ipynb, write a new "Cell 1 - YOUR STORY" for my idea in exactly the same format (TITLE, STYLE, CHARACTERS, SHOTS with chars/image/motion/sfx, MUSIC_TAGS, VIDEO_STYLE, END_CREDIT). 12 shots of about 5 seconds, original characters only (no famous characters), 1 to 3 characters, describe each character's look in detail and refer to them as "picture 1", "picture 2" in the image text in the same order as "chars". Reply with only the code.</div></div>
+<div class="step"><span class="num">3</span>Paste it into <b>Cell 1</b> (Ctrl + A, then Ctrl + V), then run the cells from top to bottom. To redo a bad shot, change <code>REDO = []</code> to, for example, <code>REDO = [5]</code> in that cell and run it again.</div>
+<div class="step"><span class="num">4</span>Download <code>Your_Title.mp4</code> from <code>/workspace</code>, then destroy the instance (section 8).</div>
+
+<h2 id="help">11. If something goes wrong</h2>
+<table>
+<tr><th>Problem</th><th>Fix</th></tr>
+<tr><td>A cell shows a red error</td><td>Run the same cell again. If it fails again, copy the red text and ask Claude: "My AI Documentary Maker notebook shows this error: …"</td></tr>
+<tr><td>"ComfyUI is not running"</td><td>On Vast.ai click the instance's restart (⟳) button, wait 3 minutes, reopen Jupyter and run from Step 3.</td></tr>
+<tr><td>"No space left on device"</td><td>You rented less than 150–200 GB of disk. Destroy it and rent again with 200 GB.</td></tr>
+<tr><td>Step 6 says "NO RESULT" for a photo</td><td>Change that <code>I("...")</code> search to simpler words (e.g. <code>I("Nokia 1011")</code>), run Step 4, then Step 6 again.</td></tr>
+<tr><td>Step 6 says "Too Many Requests"</td><td>Wikimedia is busy. Wait 2 minutes and run Step 6 again (finished photos are kept).</td></tr>
+<tr><td>A video clip looks weird</td><td>Run <code>!cd /workspace/docvideo_code && python engine.py keys 7</code> and <code>!cd /workspace/docvideo_code && python engine.py vids 7</code> (your number), then Step 11 again.</td></tr>
+<tr><td>The browser tab closed during Step 10</td><td>No problem: reopen Jupyter, run Steps 3 and 4, then Step 10 again. Finished clips are kept.</td></tr>
+<tr><td>Voice says a word wrong</td><td>Add it to <code>TTS_FIX</code> in Step 4, e.g. <code>"Ollila": "Oll-ila"</code>, then run Steps 4 and 5 again.</td></tr>
+</table>
+
+<p style="margin-top:40px;color:#667">Made with open-source AI: Kokoro, Qwen-Image, Wan 2.2, ACE-Step, ComfyUI, FFmpeg. Photos: Wikimedia Commons.</p>
+<script>
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',()=>{
+ const t=b.parentElement.innerText.replace(/^Copy\s*/,'');
+ const done=()=>{b.textContent='Copied!';setTimeout(()=>b.textContent='Copy',1500)};
+ if(navigator.clipboard){navigator.clipboard.writeText(t).then(done).catch(()=>{fallback(t);done()})}else{fallback(t);done()}
+}));
+function fallback(t){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+</script>
+</body></html>
