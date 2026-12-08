@@ -45,6 +45,14 @@ Download: in Jupyter's file browser open `workspace/influencer/posts`, tick the 
 
 Better prompts → see **GENERATING.md**.
 
+### Make a week of Instagram posts (5 carousels × 6 slides)
+
+```bash
+/venv/main/bin/python week1.py        # → /workspace/influencer/week1/<1_Intro..., 2_..., ...>/01.jpg..06.jpg + caption.txt
+```
+Edit the `POSTS` list in `week1.py` for new weeks: each slide is `("mira", ...)` (her), `("scene", ...)` (detail/place)
+or `("art", ...)` (AI artwork). Each `caption.txt` has the caption, hashtags and US posting time.
+
 ## Part C — Train a NEW character from zero (~2.5 h, about $1.50 on an A6000)
 
 ```bash
