@@ -1,6 +1,10 @@
 # Mira v2: phone-photo realism + photos AND reels
 
-Status: **photo LoRA v2 trained + tested (Dec 8-9, 2026)**: same face in every shot, phone-photo look. Video LoRA training next.
+Status: **v2 trained + tested end to end (Dec 8-9, 2026)**. Photo LoRA (same face in every shot, phone-photo look) and Wan 2.2 video LoRA (face holds across all 81 frames). First 15-s reel made.
+
+**Measured on an RTX A6000:** photo ≈ 10 s · 5-s clip at 720×896 ≈ 170 s · at 720×1280 ≈ 290 s · photo LoRA training 3500 steps ≈ 3.5 h · video LoRA 2500 steps ≈ 3.3 h.
+
+**Hugging Face (`yuvraj1205/mira-lora/v2/`):** `mira_v2.safetensors` (photo), `mira_wan_high.safetensors` + `mira_wan_low.safetensors` (video), dataset, checkpoints, samples (photos, clip, reel).
 
 **Tested defaults:** photo LoRA `mira_v2` (= step 2500) at **0.9** + realism **0.6**; body prompt *"toned slim-waisted figure, fit and healthy"* (the LoRA alone makes her fuller than the 25 % body-fat target).
 Why v2 and what changed: see [../PLAN_v2.md](../PLAN_v2.md).
