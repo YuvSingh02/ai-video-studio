@@ -21,7 +21,7 @@ code{background:#eef2fb;padding:1px 5px;border-radius:4px}
 <p>This guide shows you how to make <b>two kinds of videos</b> using free, open-source AI on a rented computer:</p>
 <ul>
 <li><b>Documentary (10–15 minutes)</b> for YouTube, like "How Nokia Lost Everything": narrator voice, AI video scenes, real photos, charts, music, captions, thumbnail and description.</li>
-<li><b>Short film (1 minute)</b> with characters, like "Last Light".</li>
+<li><b>Short films and AI influencers</b> moved to <a href="https://github.com/YuvSingh02/ai-influencer-studio">ai-influencer-studio</a>.</li>
 </ul>
 <p>You do <b>not</b> need to know coding. You only copy, paste and click. Every grey box has a <b>Copy</b> button.</p>
 
@@ -36,7 +36,7 @@ code{background:#eef2fb;padding:1px 5px;border-radius:4px}
 <a href="#download">7. Download your video</a>
 <a href="#destroy">8. Turn off the computer (very important!)</a>
 <a href="#youtube">9. Upload to YouTube</a>
-<a href="#film">10. Make a 1-minute short film</a>
+<a href="#film">10. Short films and AI influencers</a>
 <a href="#help">11. If something goes wrong</a>
 </div>
 
@@ -56,7 +56,7 @@ code{background:#eef2fb;padding:1px 5px;border-radius:4px}
 <table>
 <tr><th>Video</th><th>Time</th><th>Cost (approx.)</th></tr>
 <tr><td>10–15 min documentary</td><td>2.5–3 hours of the GPU working</td><td>$1.50–$3 (RTX PRO 4000 / RTX 4090 ≈ $0.35–0.70 per hour)</td></tr>
-<tr><td>1-minute short film</td><td>~1 hour</td><td>~$0.50–$1</td></tr>
+
 </table>
 <div class="tip">💡 You can make several videos on the same rented computer, one after another. The big AI downloads (step 2 of the notebook) only happen once per rented computer.</div>
 
@@ -76,7 +76,7 @@ Pick a machine with: <b>Reliability 98%+</b>, <b>download speed 500 Mbps+</b>, p
 <h2 id="jupyter">4. Open Jupyter and upload the notebook</h2>
 <div class="step"><span class="num">1</span>On your instance, click the blue <b>Open</b> button. A page opens with apps. Click <b>Launch Application</b> under <b>Jupyter</b>.</div>
 <div class="step"><span class="num">2</span>In Jupyter you see a list of folders. Double-click the <b>workspace</b> folder. Then click the <b>Upload</b> button (top right, arrow icon) and choose the notebook from your <b>Downloads\content creation</b> folder:
-<ul><li>Documentary → <code>AI_Documentary_Maker.ipynb</code></li><li>Short film → <code>AI_Short_Film_Pipeline.ipynb</code></li></ul>
+<ul><li>Documentary → <code>AI_Documentary_Maker.ipynb</code></li></ul>
 Click the blue <b>Upload</b> button next to the file name to confirm.</div>
 <div class="step"><span class="num">3</span>Double-click the notebook to open it. You'll see the steps as boxes (cells).</div>
 
@@ -144,14 +144,8 @@ Reply with ONLY the full cell inside one code block.</div></div>
 <div class="step"><span class="num">6</span><b>End screen</b>: add 2 video boxes and a Subscribe button over the last 9 seconds (the video already has empty boxes there).</div>
 <div class="warn">⚠️ Keep the photo credits in the description. The photos are free to use only <b>if you credit them</b>.</div>
 
-<h2 id="film">10. Make a 1-minute short film</h2>
-<div class="step"><span class="num">1</span>Rent a GPU (section 3; 150 GB disk is enough) and upload <code>AI_Short_Film_Pipeline.ipynb</code> (section 4).</div>
-<div class="step"><span class="num">2</span>Ask Claude for a new story. Attach the notebook and send:
-<div class="box"><button class="copy">Copy</button>IDEA: a shy dragon who is afraid of fire learns to make lanterns for a village festival
-
-Using the attached AI_Short_Film_Pipeline.ipynb, write a new "Cell 1 - YOUR STORY" for my idea in exactly the same format (TITLE, STYLE, CHARACTERS, SHOTS with chars/image/motion/sfx, MUSIC_TAGS, VIDEO_STYLE, END_CREDIT). 12 shots of about 5 seconds, original characters only (no famous characters), 1 to 3 characters, describe each character's look in detail and refer to them as "picture 1", "picture 2" in the image text in the same order as "chars". Reply with only the code.</div></div>
-<div class="step"><span class="num">3</span>Paste it into <b>Cell 1</b> (Ctrl + A, then Ctrl + V), then run the cells from top to bottom. To redo a bad shot, change <code>REDO = []</code> to, for example, <code>REDO = [5]</code> in that cell and run it again.</div>
-<div class="step"><span class="num">4</span>Download <code>Your_Title.mp4</code> from <code>/workspace</code>, then destroy the instance (section 8).</div>
+<h2 id="film">10. Short films and AI influencers</h2>
+<div class="step"><span class="num">1</span>These moved to their own repo: <a href="https://github.com/YuvSingh02/ai-influencer-studio">ai-influencer-studio</a> (short film notebook + consistent-character LoRA).</div>
 
 <h2 id="help">11. If something goes wrong</h2>
 <table>

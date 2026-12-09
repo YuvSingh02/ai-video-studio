@@ -2,7 +2,7 @@
 
 # 🎬 AI Video Studio
 
-### Make full YouTube documentaries and short films with **100% open-source AI**, on one rented GPU.
+### Make full faceless YouTube documentaries with **100% open-source AI**, on one rented GPU.
 
 Narration · AI video scenes · real licensed photos · animated charts · music · captions · thumbnails · YouTube description
 
@@ -22,25 +22,19 @@ Narration · AI video scenes · real licensed photos · animated charts · music
 
 ## ✨ What it makes
 
-| | **Documentary maker** | **Short film maker** |
-|---|---|---|
-| Length | 10–15 minutes | ~1 minute |
-| Example | *How Nokia Lost Everything* | *Last Light* |
-| Voice | AI narrator (Kokoro), ~155 wpm | Music + sound effects |
-| Visuals | AI video scenes, real Wikimedia Commons photos with camera moves, animated stats, charts, quotes, chapter cards | Consistent AI characters across 12 animated shots |
-| Extras | Captions (.srt), 2 thumbnails, YouTube description with chapters, sources and photo credits | Title + end card |
-| GPU time | ~2.5 h (24 GB GPU) | ~1 h |
-| Cost on Vast.ai | **~$2–3** | **~$0.50–1** |
+| | **Documentary maker** |
+|---|---|
+| Length | 10–15 minutes |
+| Example | *How Nokia Lost Everything* |
+| Voice | AI narrator (Kokoro), ~155 wpm |
+| Visuals | AI video scenes, real Wikimedia Commons photos with camera moves, animated stats, charts, quotes, chapter cards |
+| Extras | Captions (.srt), 2 thumbnails, YouTube description with chapters, sources and photo credits |
+| GPU time | ~2.5 h (24 GB GPU) |
+| Cost on Vast.ai | **~$2–3** |
 
-<table><tr>
-<td width="50%"><img src="assets/nokia_preview.gif" alt="Documentary preview"><br><sub><b>Documentary</b>: AI reenactment scene</sub></td>
-<td width="50%"><img src="assets/last_light_preview.gif" alt="Short film preview"><br><sub><b>Short film</b>: consistent characters</sub></td>
-</tr></table>
+<img src="assets/nokia_preview.gif" width="480" alt="Documentary preview"><br><sub><b>Documentary</b>: AI reenactment scene</sub>
 
-### 🆕 AI influencer (consistent character)
-
-Train a LoRA so an original AI creator keeps **the same face in every photo**: design → 48 photos → train → unlimited posts.
-Full copy-paste guide: **[influencer/README.md](influencer/README.md)** · best settings: **[influencer/GENERATING.md](influencer/GENERATING.md)**
+> 🎭 **AI influencer (consistent character LoRA) and AI short films** now live in their own repo: **[ai-influencer-studio](https://github.com/YuvSingh02/ai-influencer-studio)**.
 
 ### Storyboard of the example documentary
 <img src="assets/nokia_storyboard.jpg" alt="Frames from the Nokia documentary">
@@ -110,20 +104,12 @@ More detail: **[docs/writing-a-story.md](docs/writing-a-story.md)**
 ```
 ai-video-studio/
 ├── notebooks/
-│   ├── AI_Documentary_Maker.ipynb     # 10–15 min documentaries (run top to bottom)
-│   └── AI_Short_Film_Pipeline.ipynb   # 1-minute character films
+│   └── AI_Documentary_Maker.ipynb     # 10–15 min documentaries (run top to bottom)
 ├── src/
 │   ├── engine.py                      # the documentary engine (TTS, ComfyUI, Commons, graphics, edit)
 │   └── story_nokia.py                 # full example story + YouTube package
 ├── examples/
-│   ├── nokia-documentary/             # thumbnails, captions (.srt), YouTube description
-│   └── last-light/                    # notes on the short film
-├── influencer/
-│   ├── README.md                      # AI influencer: beginner copy-paste guide
-│   ├── GENERATING.md                  # best settings + prompt recipe for posts
-│   ├── inf.py                         # design → dataset → select → test → upload → gen
-│   ├── train.yaml                     # AI-Toolkit LoRA config (Z-Image Turbo)
-│   └── setup.sh                       # downloads models (+ trainer) on a fresh GPU
+│   └── nokia-documentary/             # thumbnails, captions (.srt), YouTube description
 ├── docs/
 │   ├── beginner-guide.html            # step-by-step guide for absolute beginners
 │   ├── how-it-works.md                # pipeline internals
@@ -137,7 +123,7 @@ The finished videos are attached to the **[latest release](../../releases/latest
 
 ## ⚖️ Responsible use
 
-- **Disclose AI.** On YouTube choose *Altered or synthetic content → Yes*. On Instagram use the *AI info* label.
+- **Disclose AI.** On YouTube choose *Altered or synthetic content → Yes* when the video shows realistic AI scenes.
 - **Keep the credits.** The photos are CC BY / BY-SA / CC0, and the generated description already lists every author and license. Keep it when you publish.
 - **Fact-check.** The pipeline renders whatever the story says. Cite your sources (the description template has a section for them).
 - AI scenes must **not** depict real, identifiable people or copy existing characters, logos or artwork.
@@ -148,7 +134,6 @@ The finished videos are attached to the **[latest release](../../releases/latest
 ## 🛠 Roadmap
 
 - [ ] Talking-head host (lip-synced presenter from a single photo)
-- [x] Character LoRA training for consistent AI personas (`influencer/`)
 - [ ] Vertical 9:16 Shorts/Reels export
 - [ ] One-click "run everything" mode with progress dashboard
 
