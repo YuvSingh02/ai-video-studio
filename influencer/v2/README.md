@@ -1,6 +1,8 @@
 # Mira v2: phone-photo realism + photos AND reels
 
-Status: **code ready; first full run happens in the next GPU session.** This file is updated after it runs.
+Status: **photo LoRA v2 trained + tested (Dec 8-9, 2026)**: same face in every shot, phone-photo look. Video LoRA training next.
+
+**Tested defaults:** photo LoRA `mira_v2` (= step 2500) at **0.9** + realism **0.6**; body prompt *"toned slim-waisted figure, fit and healthy"* (the LoRA alone makes her fuller than the 25 % body-fat target).
 Why v2 and what changed: see [../PLAN_v2.md](../PLAN_v2.md).
 
 | Step | GPU | Time |

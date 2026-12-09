@@ -18,10 +18,11 @@ for d in ["cand", "dataset_v2", "posts_v2", "clips", "reels", "sheets", "refs"]:
     os.makedirs(f"{W}/{d}", exist_ok=True)
 
 TRIGGER = "zmira"
-LORA_V1, LORA_V2 = "mira.safetensors", "mira_v2.safetensors"
+LORA_V1, LORA_V2 = "mira.safetensors", "mira_v2.safetensors"   # mira_v2 = training step 2500 (best in tests)
 REAL = "REALSTAGRAM_ZIMG.safetensors"
 AGE = "a woman in her mid-20s"
-BODY = "with a normal healthy curvy build, clothing size medium"   # owner spec: 34D, ~25% body fat. Bust/hip words make the model exaggerate - keep it plain
+BODY_TRAIN = "with a normal healthy curvy build, clothing size medium"   # used to make dataset_v2 (LoRA learned a fuller body)
+BODY = "with a toned slim-waisted figure, fit and healthy"           # generation: brings the v2 LoRA back to ~25% body fat (tested)
 SIGN = "with her signature blunt straight bangs and freckles"
 PHONE = ("amateur smartphone snapshot, IMG_4821.HEIC, shot on an iPhone wide camera, everything in focus with a sharp detailed background, "
          "no bokeh, slightly tilted casual framing, uneven natural light, slight overexposure, visible noise and JPEG compression, "
@@ -49,7 +50,7 @@ def wf_photo(prompt, prefix, loras, w=1024, h=1280, seed=None, steps=8):
     return wf
 
 def mira_prompt(shot, outfit, place, light, body=True):
-    b = f" {BODY},"   # body in every prompt -> one consistent figure
+    b = f" {BODY_TRAIN},"   # dataset prompts (kept for reproducibility)
     return f"{TRIGGER}, {AGE}{b} {SIGN}, {shot}, wearing {outfit}, {place}, {light}. {PHONE}"
 
 # ------------------------------------------------------------------ 1. candidates (dataset v2 source)
