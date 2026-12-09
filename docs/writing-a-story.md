@@ -42,3 +42,23 @@ Overlays (add to any visual): `ch=(3, "THE BIG BET")` for a chapter card, `lt="L
 - [ ] No real person described in any `A(...)` prompt
 - [ ] Hook in the first 30 seconds, clear chapter turns, a question for comments at the end
 - [ ] Step 5 reports 145–165 wpm
+
+## Look & sound per video (`STYLE`, optional)
+
+Add this to the story to give each video its own feel. YouTube does not pay for channels where every video looks like one template ("inauthentic content"), so change it between videos.
+
+```python
+STYLE = {"voice": "am_michael+am_fenrir",  # Kokoro narrator; "+" blends two voices for a fuller sound
+         "speed": 1.0,
+         "grade": "cool",                   # neutral | warm | cool | noir | vivid
+         "music_vol": 0.12,                 # music under the voice (keep low)
+         "sfx": True,                       # impact on chapter cards, whoosh into graphics, tick on stats
+         "transitions": True,               # quick push-in / flash at the start of each shot
+         "grain": 2, "vignette": True}
+```
+
+Variety ideas between videos: a different hook style (question, shocking number, cold open scene), a different chapter count, a different color grade, and a different narrator blend.
+
+## Automatic quality check
+
+`python engine.py assemble` now ends with a QC report (`<Title>_qc.json`): length, loudness (target about −14 LUFS for YouTube), black frames, long silent gaps, and missing photos. **PASS** means ready to upload; **CHECK** means look at the flagged item first. Run it again anytime with `python engine.py qc`.

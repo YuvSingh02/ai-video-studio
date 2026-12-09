@@ -47,3 +47,10 @@ flowchart LR
 - 24 GB VRAM is enough (tested on an RTX PRO 4000 Blackwell). 48 GB cards are faster and more comfortable.
 - Disk: about 80 GB of models plus about 10 GB of work files. Rent **200 GB** to be safe.
 - Avoid crypto-mining "CMP" cards: they lack fp8 support and run very slowly.
+
+
+## Quality upgrades (Dec 2026)
+- **Audio:** narrator chain = high-pass, de-esser, warmth (+1.5 dB at 160 Hz), presence (+2 dB at 3.2 kHz), compressor; music ducks under the voice; synthesized sound effects (impact, whoosh, tick); final loudness −14 LUFS.
+- **Motion:** 9 camera moves for photos (zoom in/out, pans, diagonal, tilts, slight rotate-in), gentle handheld drift, focus pulls on 1 in 4 photos, and a short entry transition on every shot (push-in, flash on chapter cards, fade on graphics).
+- **Look:** one color grade per video (`STYLE["grade"]`), vignette and light film grain, encoded at ≤12 Mbit/s (YouTube's 1080p recommendation) so files stay small.
+- **QC:** `stage_qc` checks loudness, black frames, silences and missing photos after every render.

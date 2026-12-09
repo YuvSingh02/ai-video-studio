@@ -23,6 +23,28 @@ ACC = (45, 127, 249); RED = (255, 77, 77); WHITE = (255, 255, 255); GREY = (170,
 PHOTO = ("cinematic documentary film still, photorealistic, natural lighting, 35mm film look, subtle film grain, "
          "shallow depth of field, highly detailed, no text, no logos")
 
+# ---------------------------------------------------------------- per-video style (story.STYLE overrides any key)
+# Different videos should not look like one template (YouTube "inauthentic content" rules), so the look is per story.
+STYLE = {
+    "voice": "am_michael",   # Kokoro voice; blend two with "+", e.g. "am_michael+am_fenrir" (richer, less robotic)
+    "speed": 1.0,            # narration speed
+    "music_vol": 0.12,       # music bed level under the voice (kept low on purpose)
+    "sfx": True,             # whooshes / impacts on chapter cards and graphics
+    "sfx_vol": 0.30,
+    "transitions": True,     # short push-in / flash entry on each shot
+    "grade": "neutral",      # neutral | warm | cool | noir | vivid
+    "grain": 2,              # film grain strength (0 = off); higher values bloat file size
+    "vignette": True,
+}
+STYLE.update(getattr(story, "STYLE", {}))
+GRADES = {
+    "neutral": "eq=contrast=1.03:saturation=1.04",
+    "warm": "colorbalance=rs=0.04:gs=0.01:bs=-0.04:rm=0.03:bm=-0.03,eq=contrast=1.04:saturation=1.06",
+    "cool": "colorbalance=rs=-0.03:bs=0.05:rm=-0.02:bm=0.03,eq=contrast=1.05:saturation=0.97",
+    "noir": "eq=contrast=1.10:saturation=0.70:brightness=-0.01",
+    "vivid": "eq=contrast=1.06:saturation=1.15",
+}
+
 # ---------------------------------------------------------------- helpers
 def flat():
     """visual list with global ids"""
@@ -78,10 +100,15 @@ def tts_text(t):
 def split_sents(t):
     return [s for s in re.split(r"(?<=[.!?:])\s+(?=[A-Z0-9\"'])", t.strip()) if s]
 
-def stage_tts(voice="am_michael", speed=1.0):
+def stage_tts(voice=None, speed=None):
     import numpy as np, soundfile as sf
     from kokoro import KPipeline
     pipe = KPipeline(lang_code="a")
+    voice = voice or STYLE["voice"]; speed = speed or STYLE["speed"]
+    if "+" in voice:   # blend voices -> a fuller, more natural narrator (Kokoro averages comma-separated voices)
+        blend = ",".join(v.strip() for v in voice.split("+"))
+        try: pipe.load_voice(blend); voice = blend
+        except Exception as e: print("voice blend failed, using first voice:", e); voice = voice.split("+")[0].strip()
     SR = 24000; timing = []; t0 = 0.0
     for pi, p in enumerate(story.P):
         parts = []; cues = []; tt = 0.0
@@ -433,17 +460,38 @@ def photo_frames(path, T, seed):
             fr.paste(ph, (int(960 - fw / 2), int(540 - fh / 2)))
             yield fr
         return
-    # landscape: cover crop with smooth affine zoom/pan
-    scale = max(1920 / src.width, 1080 / src.height) * 1.12
+    # landscape: cover crop with smooth camera moves (more variety = less "slideshow" feel)
+    mode = rnd.choice(["in", "out", "left", "right", "diag_in", "diag_out", "tilt_up", "tilt_down", "rotate_in"])
+    focus = rnd.random() < 0.25                      # 1 in 4 shots starts soft and pulls into focus
+    scale = max(1920 / src.width, 1080 / src.height) * 1.14
+    ph1, ph2 = rnd.uniform(0, 6.28), rnd.uniform(0, 6.28)
+    dx_dir, dy_dir = rnd.choice([-1, 1]), rnd.choice([-1, 1])
     for i in range(N):
         p = i / max(1, N - 1); p = p * p * (3 - 2 * p) * 0.6 + p * 0.4
-        z = {"in": 1.0 + 0.10 * p, "out": 1.10 - 0.10 * p}.get(mode, 1.06)
+        z = {"in": 1.0 + 0.10 * p, "out": 1.10 - 0.10 * p, "diag_in": 1.0 + 0.08 * p, "diag_out": 1.08 - 0.08 * p,
+             "rotate_in": 1.02 + 0.08 * p}.get(mode, 1.06)
         cw, ch_ = 1920 / (scale * z), 1080 / (scale * z)
         cx, cy = src.width / 2, src.height / 2
+        spanx, spany = (src.width - cw) / 2 * 0.8, (src.height - ch_) / 2 * 0.8
         if mode in ("left", "right"):
-            span = (src.width - cw) / 2 * 0.8; cx += (-span + 2 * span * p) * (1 if mode == "right" else -1)
-        x0, y0 = cx - cw / 2, cy - ch_ / 2
-        yield src.transform((1920, 1080), Image.AFFINE, (cw / 1920, 0, x0, 0, ch_ / 1080, y0), resample=Image.BICUBIC)
+            cx += (-spanx + 2 * spanx * p) * (1 if mode == "right" else -1)
+        elif mode.startswith("diag"):
+            cx += (-spanx + 2 * spanx * p) * 0.6 * dx_dir; cy += (-spany + 2 * spany * p) * 0.6 * dy_dir
+        elif mode in ("tilt_up", "tilt_down"):
+            cy += (spany - 2 * spany * p) * (1 if mode == "tilt_up" else -1)
+        # gentle handheld drift (sub-pixel, never shaky)
+        t = i / FPS
+        cx += math.sin(t * 0.9 + ph1) * cw * 0.0025; cy += math.sin(t * 0.7 + ph2) * ch_ * 0.0025
+        if mode == "rotate_in":
+            a = math.radians((1 - p) * 1.2 * dx_dir); ca, sa = math.cos(a), math.sin(a)
+            sx, sy = cw / 1920, ch_ / 1080
+            m = (sx * ca, -sy * sa, cx - (960 * sx * ca - 540 * sy * sa), sx * sa, sy * ca, cy - (960 * sx * sa + 540 * sy * ca))
+        else:
+            m = (cw / 1920, 0, cx - cw / 2, 0, ch_ / 1080, cy - ch_ / 2)
+        fr = src.transform((1920, 1080), Image.AFFINE, m, resample=Image.BICUBIC)
+        if focus and t < 0.7:
+            fr = fr.filter(ImageFilter.GaussianBlur(6 * (1 - t / 0.7) ** 2))
+        yield fr
 
 # ---------------------------------------------------------------- clip rendering
 ENC = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(FPS)]
@@ -457,6 +505,24 @@ def encode_frames(frames, dst, N):
         p.stdin.write(fr.tobytes()); last = fr; c += 1
     while c < N and last is not None: p.stdin.write(last.tobytes()); c += 1
     p.stdin.close(); p.wait()
+
+def entry_transition(frames, v, K=7):
+    """First K frames of a shot: chapter cards get a soft flash, other shots a quick push-in with motion blur.
+    Works per clip (no dependency on the previous clip), so shots can still render in parallel."""
+    from PIL import Image, ImageEnhance, ImageFilter
+    kind = "flash" if v.get("ch") else ("push" if v["t"] != "gfx" else "fade")
+    for i, fr in enumerate(frames):
+        if i < K:
+            p = 1 - (i + 1) / K                       # 1 -> 0
+            if kind == "push":
+                z = 1 + 0.045 * p * p; w, h = int(1920 * z), int(1080 * z)
+                fr = fr.resize((w, h), Image.BILINEAR).crop(((w - 1920) // 2, (h - 1080) // 2, (w - 1920) // 2 + 1920, (h - 1080) // 2 + 1080))
+                if p > 0.3: fr = fr.filter(ImageFilter.GaussianBlur(2.5 * p))
+            elif kind == "flash":
+                fr = ImageEnhance.Brightness(fr).enhance(1 + 0.9 * p * p)
+            else:
+                fr = ImageEnhance.Brightness(fr).enhance(1 - 0.6 * p * p)
+        yield fr
 
 def render_clip(job):
     v, T, N, dst = job["v"], job["T"], job["N"], job["dst"]
@@ -483,6 +549,8 @@ def render_clip(job):
                 if len(b) < 1920 * 1080 * 3: break
                 yield Image.frombytes("RGB", (1920, 1080), b)
         frames = gen()
+    if STYLE["transitions"]:
+        frames = entry_transition(frames, v)
     frames = (draw_overlay(fr, v, i / FPS, T) for i, fr in enumerate(frames))
     encode_frames(frames, dst + ".tmp.mp4", N)
     os.replace(dst + ".tmp.mp4", dst)
@@ -531,12 +599,59 @@ def stage_gfxonly(workers=6):
 # ---------------------------------------------------------------- final assembly
 def fmt_ts(s): s = int(s); return f"{s//60}:{s%60:02d}" if s < 3600 else f"{s//3600}:{s%3600//60:02d}:{s%60:02d}"
 
+SR_FX = 48000
+
+def _write_wav(path, x):
+    import numpy as np, wave
+    x = np.clip(x, -1, 1); st = np.stack([x, x], 1) if x.ndim == 1 else x
+    with wave.open(path, "wb") as w:
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR_FX); w.writeframes((st * 32767).astype("<i2").tobytes())
+
+def make_sfx():
+    """Synthesized sound effects (no licensing issues): whoosh, impact, tick."""
+    import numpy as np
+    rng = np.random.default_rng(3); fx = {}
+    n = int(0.55 * SR_FX); t = np.arange(n) / SR_FX
+    noise = rng.standard_normal(n)
+    # whoosh: noise through a sweeping low-pass, swelled envelope
+    cut = 300 + 5000 * np.sin(np.pi * t / t[-1]) ** 2; y = np.zeros(n); a = 0.0
+    for i in range(n):
+        k = 1 - math.exp(-2 * math.pi * cut[i] / SR_FX); a += k * (noise[i] - a); y[i] = a
+    fx["whoosh"] = y / np.abs(y).max() * np.sin(np.pi * t / t[-1]) ** 1.5 * 0.8
+    # impact: low sine drop + short noise transient, long tail
+    n2 = int(1.6 * SR_FX); t2 = np.arange(n2) / SR_FX
+    boom = np.sin(2 * np.pi * (55 * t2 + 40 * (1 - np.exp(-t2 * 8)) / 8)) * np.exp(-t2 * 2.2)
+    hit = rng.standard_normal(n2) * np.exp(-t2 * 40) * 0.5
+    fx["impact"] = (boom + hit) / np.abs(boom + hit).max() * 0.9
+    # tick: tiny click for stats / graphics
+    n3 = int(0.08 * SR_FX); t3 = np.arange(n3) / SR_FX
+    fx["tick"] = np.sin(2 * np.pi * 2200 * t3) * np.exp(-t3 * 70) * 0.6
+    return fx
+
+def stage_sfx(jobs=None):
+    """Builds sfx.wav aligned to the cut list: impact on chapter cards, whoosh into graphics, tick on stats."""
+    import numpy as np
+    jobs = jobs or plan(); total = sum(j["N"] for j in jobs) / FPS
+    fx = make_sfx(); track = np.zeros(int((total + 2) * SR_FX)); t = 0.0
+    def put(name, at, g=1.0):
+        s = fx[name]; i = int(max(0, at) * SR_FX); track[i:i + len(s)] += s[:len(track) - i] * g
+    for j in jobs:
+        v = j["v"]
+        if v.get("ch"): put("impact", t, 0.9)
+        elif v["t"] == "gfx":
+            put("whoosh", t - 0.25, 0.7)
+            if v.get("kind") == "stat": put("tick", t + 0.35, 0.5)
+        t += j["N"] / FPS
+    _write_wav(f"{W}/sfx.wav", track * STYLE["sfx_vol"])
+    print("sfx track", f"{total:.1f}s")
+
 def stage_assemble():
     jobs = plan()
     with open(f"{W}/clips/list.txt", "w") as f:
         for j in jobs: f.write(f"file '{j['dst']}'\n")
     sh(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", f"{W}/clips/list.txt", "-c", "copy", f"{W}/video_only.mp4"])
     total = sum(j["N"] for j in jobs) / FPS
+    if STYLE["sfx"]: stage_sfx(jobs)
     spans = chapter_spans()
     # music bed: chapter tracks placed at chapter starts with crossfades
     ins = []; fc = ""; labs = []
@@ -548,15 +663,29 @@ def stage_assemble():
         labs.append(f"[m{i}]")
     n = len(labs)
     ins += ["-i", f"{W}/narration.wav"]
-    fc += "".join(labs) + f"amix=inputs={n}:normalize=0:duration=longest,volume=0.12[music];"
-    fc += f"[{n}:a]aformat=sample_rates=44100:channel_layouts=stereo,highpass=f=70,acompressor=threshold=0.1:ratio=3:attack=5:release=80,volume=1.0,asplit=2[narr][sc];"
+    fc += "".join(labs) + f"amix=inputs={n}:normalize=0:duration=longest,volume={STYLE['music_vol']}[music];"
+    # narrator: clean low end, tame 's' sounds, a little warmth + presence, steady level
+    fc += (f"[{n}:a]aformat=sample_rates=44100:channel_layouts=stereo,highpass=f=75,deesser=i=0.4,"
+           "equalizer=f=160:t=q:w=1.0:g=1.5,equalizer=f=3200:t=q:w=1.2:g=2,"
+           "acompressor=threshold=0.1:ratio=3:attack=5:release=80,volume=1.0,asplit=2[narr][sc];")
     fc += "[music][sc]sidechaincompress=threshold=0.012:ratio=12:attack=20:release=600:makeup=1[duck];"
-    fc += f"[narr][duck]amix=inputs=2:normalize=0:duration=first,apad,atrim=0:{total:.3f},loudnorm=I=-14:TP=-1.5:LRA=11[aout]"
+    mix_in = "[narr][duck]"; k = 2
+    if STYLE["sfx"] and os.path.exists(f"{W}/sfx.wav"):
+        ins += ["-i", f"{W}/sfx.wav"]; fc += f"[{n+1}:a]aformat=sample_rates=44100:channel_layouts=stereo[fx];"
+        mix_in += "[fx]"; k = 3
+    fc += f"{mix_in}amix=inputs={k}:normalize=0:duration=first,apad,atrim=0:{total:.3f},loudnorm=I=-14:TP=-1.5:LRA=11[aout];"
+    vin = len(ins) // 2   # index of the video input
+    look = [GRADES.get(STYLE["grade"], GRADES["neutral"])]
+    if STYLE["vignette"]: look.append("vignette=PI/5")
+    if STYLE["grain"]: look.append(f"noise=alls={int(STYLE['grain'])}:allf=t")
+    fc += f"[{vin}:v]{','.join(look)},format=yuv420p[vout]"
     sh(["ffmpeg", "-y", "-loglevel", "error"] + ins + ["-i", f"{W}/video_only.mp4", "-filter_complex", fc,
-        "-map", f"{n+1}:v", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
-        "-movflags", "+faststart", "-t", f"{total:.3f}", f"{OUTD}/{SLUG}.mp4"])
+        "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-maxrate", "12M", "-bufsize", "24M",
+        "-tune", "film", "-r", str(FPS),
+        "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-t", f"{total:.3f}", f"{OUTD}/{SLUG}.mp4"])
     print(f"FINAL {OUTD}/{SLUG}.mp4  {total/60:.2f} min")
     stage_meta()
+    stage_qc()
 
 def stage_meta():
     tm = json.load(open(f"{W}/timing.json"))
@@ -628,6 +757,29 @@ def stage_status():
     print("keyframes :", len(glob.glob(f"{INP}/nk*.png")), "/", len(ai))
     print("AI clips  :", len(glob.glob(f"{W}/ai/*.mp4")), "/", len(ai))
     print("shots     :", len([f for f in glob.glob(f"{W}/clips/*.mp4") if not f.endswith(".tmp.mp4")]), "/", len(vis))
+
+def stage_qc(path=None):
+    """Checks the finished video: length, loudness (YouTube ~ -14 LUFS), black frames, silent gaps, missing photos."""
+    path = path or f"{OUTD}/{SLUG}.mp4"; rep = {}
+    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+                               capture_output=True, text=True).stdout.strip() or 0)
+    rep["minutes"] = round(dur / 60, 2)
+    e = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
+    m = re.findall(r"I:\s+(-?[\d.]+) LUFS", e); rep["loudness_LUFS"] = float(m[-1]) if m else None
+    b = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-vf", "blackdetect=d=0.5:pix_th=0.06", "-an", "-f", "null", "-"],
+                       capture_output=True, text=True).stderr
+    rep["black_segments"] = len(re.findall(r"black_start", b))
+    s = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "silencedetect=n=-45dB:d=2.5", "-vn", "-f", "null", "-"],
+                       capture_output=True, text=True).stderr
+    rep["silent_gaps_over_2.5s"] = len(re.findall(r"silence_start", s))
+    im = [v for v in flat() if v["t"] == "img"]
+    rep["photos_missing"] = len([v for v in im if not os.path.exists(f"{W}/img/{v['k']:03d}.jpg")])
+    ok = (rep["loudness_LUFS"] is not None and -16 <= rep["loudness_LUFS"] <= -12 and rep["black_segments"] <= 1
+          and rep["silent_gaps_over_2.5s"] == 0 and rep["photos_missing"] == 0)
+    rep["verdict"] = "PASS" if ok else "CHECK"
+    json.dump(rep, open(f"{OUTD}/{SLUG}_qc.json", "w"), indent=1)
+    for k, v in rep.items(): print(f"{k:24s} {v}")
+    return rep
 
 if __name__ == "__main__":
     st = sys.argv[1]; args = sys.argv[2:]

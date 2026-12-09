@@ -234,3 +234,9 @@ THUMB_PROMPT = ("dramatic product photo of an old unbranded grey candybar mobile
 # Two thumbnail versions. Each line: (text, yellow?)
 THUMB_TEXT = [[("HOW NOKIA", False), ("LOST", True), ("EVERYTHING", True)],
               [("40% OF ALL", False), ("PHONES...", False), ("THEN THIS", True)]]
+
+# ---------------- LOOK & SOUND (optional: change per video so videos don't all look the same) ----------------
+STYLE = {"voice": "am_michael+am_fenrir",  # Kokoro narrator; blend two voices with "+"
+         "grade": "cool",                   # neutral | warm | cool | noir | vivid
+         "music_vol": 0.12,                 # background music level (keep low)
+         "sfx": True, "transitions": True, "grain": 2}
