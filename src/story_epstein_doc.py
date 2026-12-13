@@ -13,7 +13,7 @@ P = []
 def para(ch, text, vis, tail=0.0): P.append(dict(ch=ch, text=text, vis=vis, tail=tail))
 
 ARCH = "a vast dim government records archive, endless rows of grey metal shelves stacked with cardboard document boxes, single overhead lights, dust in the air"
-PAGES = "close-up of a stack of printed government pages with thick black redaction bars, the text is blurred and unreadable, dramatic side light, shallow depth of field"
+PAGES = "macro photo of plain white paper sheets stacked on a dark desk, each sheet covered only by thick solid black horizontal bars, no letterhead, no seal, no emblem, no logo, no stamps, no readable words, soft side light, shallow depth of field"
 
 # ---------------- CH0 HOOK ----------------
 para(0, "Three and a half million pages. That sounds like transparency.", [
@@ -44,7 +44,7 @@ para(1, "But the cases left behind an enormous collection of investigative recor
     A("an old metal filing cabinet drawer sliding open in a dark office, folders inside, warm desk lamp light", "the drawer slides open slowly, dust drifts in the lamp light"),
     A("a computer monitor in a dark office showing a blurred grid of document thumbnails, nothing readable", "slow push-in toward the glowing screen")])
 para(1, "For survivors seeking accountability, these records meant far more than public curiosity. They offered a possible path to understanding what happened, how institutions responded, and whether failures could have been prevented.", [
-    A("an empty federal courtroom with wooden benches and the judge's bench, soft daylight through tall windows, no people", "slow dolly forward down the aisle of the empty courtroom"),
+    A("an empty federal courtroom with wooden benches and an unoccupied judge's bench, soft daylight through tall windows, completely empty room, nobody present", "slow dolly forward down the aisle of the empty courtroom"),
     I("United States Courthouse New York Foley Square")])
 para(1, "The question was how much of that information the public would ever see.", [
     A(ARCH + ", one aisle lit while the rest falls into darkness", "the lights at the end of the aisle switch off one by one, slow push-in")])
