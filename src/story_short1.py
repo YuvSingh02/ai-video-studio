@@ -47,3 +47,7 @@ TITLE_OPTIONS = ["3.5 Million Pages of Epstein Files. So What's Missing?"]
 DESCRIPTION = "A New York Times investigation found dozens of records apparently missing from the Epstein files release. Here's what we know, and what we don't."
 THUMB_PROMPT = "a dim government records archive with an empty shelf slot glowing, cinematic, no text, no people"
 THUMB_TEXT = [[("3.5 MILLION", False), ("PAGES", False), ("WHAT'S MISSING?", True)]]
+
+# Keyword pop-up stickers (trending kinetic text), timed to the spoken phrase
+POPS = [('three and a half million pages', '3.5M PAGES'), ("can't account for", 'UNACCOUNTED FOR'), ('dozens of records', 'DOZENS MISSING'), ('personal banker', 'FBI: BANKER INTERVIEW'), ('complied with the law', 'DOJ: WE COMPLIED'), ('second transparency bill', 'LAW #2'), ('change everything', 'GAME CHANGER?')]
+KEYWORDS = ["MISSING", "CONGRESS", "DOJ", "FBI", "LAW", "COURT", "EVIDENCE", "SURVIVORS", "TRANSPARENCY", "SENATE", "HOUSE"]

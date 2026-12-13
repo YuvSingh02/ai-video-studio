@@ -42,3 +42,7 @@ TITLE_OPTIONS = ["Congress Just Passed Another Epstein Bill (419-4)"]
 DESCRIPTION = "The House voted 419-4 and the Senate passed it by unanimous consent. What the Epstein Files Transparency Act II would change, and what it wouldn't."
 THUMB_PROMPT = "the United States Capitol dome at dusk, dramatic sky, cinematic, no text, no people"
 THUMB_TEXT = [[("419", True), ("YES", False), ("4 NO", False)]]
+
+# Keyword pop-up stickers (trending kinetic text), timed to the spoken phrase
+POPS = [('voted yes', '419 YES'), ('Just four voted no', '4 NO'), ('challenge the Justice Department in court', 'SUE THE DOJ'), ("doesn't automatically make a bill law", 'NOT LAW YET'), ('that distinction matters', 'WHY IT MATTERS')]
+KEYWORDS = ["MISSING", "CONGRESS", "DOJ", "FBI", "LAW", "COURT", "EVIDENCE", "SURVIVORS", "TRANSPARENCY", "SENATE", "HOUSE"]

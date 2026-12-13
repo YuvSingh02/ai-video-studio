@@ -39,3 +39,7 @@ TITLE_OPTIONS = ["The Biggest Misconception About the Epstein Files"]
 DESCRIPTION = "Appearing in a government record is not evidence of a crime. Mentioned, alleged and proven are three different things."
 THUMB_PROMPT = "a courtroom gavel on a desk next to a stack of blurred redacted papers, dramatic light, cinematic, no text"
 THUMB_TEXT = [[("NAMED", False), ("DOES NOT MEAN", False), ("GUILTY", True)]]
+
+# Keyword pop-up stickers (trending kinetic text), timed to the spoken phrase
+POPS = [('does not mean someone committed a crime', 'NAMED IS NOT GUILTY'), ('unverified tips', 'UNVERIFIED TIPS'), ('a witness, a contact', 'WITNESS • CONTACT'), ('untrue claims', 'SOME CLAIMS UNTRUE'), ('legal obligations', 'FOLLOW THE LAW')]
+KEYWORDS = ["MISSING", "CONGRESS", "DOJ", "FBI", "LAW", "COURT", "EVIDENCE", "SURVIVORS", "TRANSPARENCY", "SENATE", "HOUSE"]

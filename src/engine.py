@@ -826,25 +826,60 @@ def stage_qc(path=None):
     return rep
 
 # ---------------------------------------------------------------- YouTube Shorts (9:16) + 4K delivery
+def pop_events(style):
+    """Keyword pop-up stickers (story.POPS = [(phrase spoken in narration, "TEXT"), ...]) timed to the spoken phrase."""
+    tm = json.load(open(f"{W}/timing.json")); ev = []
+    def t_(x): h = int(x // 3600); m = int(x % 3600 // 60); s_ = x % 60; return f"{h}:{m:02d}:{s_:05.2f}"
+    for phrase, text in getattr(story, "POPS", []):
+        hit = None
+        for p in tm:
+            for a, b, sent in p["cues"]:
+                i = sent.lower().find(phrase.lower())
+                if i >= 0 and hit is None: hit = a + (b - a) * i / max(1, len(sent))
+        if hit is None: print("POP not found:", phrase); continue
+        ev.append(f"Dialogue: 1,{t_(hit)},{t_(hit + 2.2)},{style},,0,0,0,,{{\\fad(90,220)\\fscx135\\fscy135\\t(0,140,\\fscx100\\fscy100)}}{text}")
+    return ev
+
+def stage_pop():
+    """16:9: burn keyword pop-up stickers into the finished cut (clean copy kept as *_clean.mp4)."""
+    src = f"{OUTD}/{SLUG}.mp4"; clean = f"{OUTD}/{SLUG}_clean.mp4"; ass = f"{W}/pops.ass"
+    if not os.path.exists(clean): shutil.copy(src, clean)
+    fontname = STYLE.get("short_font", "Montserrat ExtraBold")
+    open(ass, "w").write("[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 0\n\n[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        f"Style: Pop,{fontname},58,&H00101010,&H00101010,&H0000D7FF,&H0000D7FF,-1,0,0,0,100,100,1,0,3,14,0,7,90,90,80,1\n\n"
+        "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" + "\n".join(pop_events("Pop")) + "\n")
+    sh(["ffmpeg", "-y", "-loglevel", "error", "-i", clean, "-vf", f"subtitles={ass}:fontsdir={W}/fonts", "-c:v", "libx264", "-preset", "medium",
+        "-crf", "19", "-maxrate", "12M", "-bufsize", "24M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", src])
+    print("pops burned:", src)
+
 def stage_vertical():
     """9:16 Short (1080x1920) from the finished 16:9 cut: blurred full-frame backdrop, the whole 16:9 frame in the middle
     (nothing cropped, so labels/credits stay visible), and large word-by-word captions burned in (libass)."""
-    src = f"{OUTD}/{SLUG}.mp4"; dst = f"{OUTD}/{SLUG}_Short_1080x1920.mp4"; ass = f"{W}/short_captions.ass"
+    src = f"{OUTD}/{SLUG}_clean.mp4" if os.path.exists(f"{OUTD}/{SLUG}_clean.mp4") else f"{OUTD}/{SLUG}.mp4"; dst = f"{OUTD}/{SLUG}_Short_1080x1920.mp4"; ass = f"{W}/short_captions.ass"
     tm = json.load(open(f"{W}/timing.json"))
     def t_(x): h = int(x // 3600); m = int(x % 3600 // 60); s_ = x % 60; return f"{h}:{m:02d}:{s_:05.2f}"
     ev = []
+    kw = {k.upper() for k in getattr(story, "KEYWORDS", [])}
+    def hl(c):   # yellow key word: numbers / story keywords / else the longest word (5+ letters)
+        up = [w_.upper() for w_ in c]; clean = [re.sub(r"[^A-Z0-9]", "", w_) for w_ in up]
+        idx = next((i for i, w_ in enumerate(clean) if any(ch.isdigit() for ch in w_) or w_ in kw), None)
+        if idx is None:
+            L = max(range(len(clean)), key=lambda i: len(clean[i])); idx = L if len(clean[L]) >= 5 else None
+        return " ".join(("{\\c&H00D7FF&}" + w_ + "{\\c&HFFFFFF&}") if i == idx else w_ for i, w_ in enumerate(up))
     for p in tm:
         for a, b, s_ in p["cues"]:
             w = s_.split(); n = max(1, math.ceil(len(w) / 3)); chunks = [w[i * len(w) // n:(i + 1) * len(w) // n] for i in range(n)]
             tot = sum(len(" ".join(c)) for c in chunks); ta = a
             for c in chunks:
                 tb = ta + (b - a) * len(" ".join(c)) / tot
-                ev.append(f"Dialogue: 0,{t_(ta)},{t_(tb)},Cap,,0,0,0,,{' '.join(c).upper()}"); ta = tb
+                ev.append(f"Dialogue: 0,{t_(ta)},{t_(tb)},Cap,,0,0,0,,{{\\fscx118\\fscy118\\t(0,110,\\fscx100\\fscy100)}}{hl(c)}"); ta = tb
     fontname = STYLE.get("short_font", "Montserrat ExtraBold")
     open(ass, "w").write("[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 0\n\n[V4+ Styles]\n"
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        f"Style: Cap,{fontname},84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,7,2,2,60,60,520,1\n\n"
-        "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" + "\n".join(ev) + "\n")
+        f"Style: Cap,{fontname},84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,7,2,2,60,60,520,1\n"
+        f"Style: Pop,{fontname},70,&H00101010,&H00101010,&H0000D7FF,&H0000D7FF,-1,0,0,0,100,100,1,0,3,16,0,8,80,80,250,1\n\n"
+        "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" + "\n".join(ev + pop_events("Pop")) + "\n")
     vf = ("[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,gblur=sigma=28,eq=brightness=-0.18[bg];"
           "[0:v]scale=1080:-2:flags=lanczos[fg];[bg][fg]overlay=0:(H-h)/2-260,"
           f"subtitles={ass}:fontsdir={W}/fonts[v]")

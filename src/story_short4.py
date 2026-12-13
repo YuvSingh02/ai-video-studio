@@ -44,3 +44,7 @@ TITLE_OPTIONS = ["How Reporters Found Gaps in the Epstein Files"]
 DESCRIPTION = "How do you find a document that isn't there? Reporters followed references inside the released Epstein files to records that never appeared."
 THUMB_PROMPT = "an email window icon with a paperclip next to an empty folder, dark background, cinematic, no text"
 THUMB_TEXT = [[("THE FILE", False), ("THAT WASN'T", True), ("THERE", True)]]
+
+# Keyword pop-up stickers (trending kinetic text), timed to the spoken phrase
+POPS = [("the one you can't", 'THE MISSING CLUE'), ('December 9', 'DEC 9 • NYT'), ('searched for those materials', 'CROSS-CHECK'), ("you can't find the attachment", 'ATTACHMENT: GONE'), ("doesn't prove a cover-up", 'NOT PROOF'), ('worth investigating', 'ASK WHY')]
+KEYWORDS = ["MISSING", "CONGRESS", "DOJ", "FBI", "LAW", "COURT", "EVIDENCE", "SURVIVORS", "TRANSPARENCY", "SENATE", "HOUSE"]
