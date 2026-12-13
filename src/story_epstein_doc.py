@@ -166,7 +166,7 @@ THUMB_PROMPT = ("a dim government records archive with tall shelves of cardboard
                 "dramatic chiaroscuro, cinematic, ultra detailed, no text, no people, no logos")
 THUMB_TEXT = [[("THE EPSTEIN FILES", False), ("WHAT'S", True), ("MISSING?", True)],
               [("3.5 MILLION", False), ("PAGES...", False), ("NOT ALL?", True)]]
-STYLE = {"voice": "am_michael+am_fenrir", "grade": "cool", "music_vol": 0.11, "sfx": True, "transitions": True, "grain": 2,
+STYLE = {"voice": "am_michael+am_fenrir", "grade": "cool", "music_vol": 0.08, "sfx": True, "transitions": True, "grain": 2,
          "ai_label": "AI-generated illustration"}
 
 # Keyword pop-up stickers (trending kinetic text), timed to the spoken phrase

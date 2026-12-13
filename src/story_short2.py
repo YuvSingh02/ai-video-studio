@@ -10,7 +10,7 @@ PAGES = "macro photo of plain white paper sheets stacked on a dark desk, each sh
 TTS_FIX = {"FBI": "F.B.I.", "DOJ": "D.O.J.", "2025": "twenty twenty-five", "2026": "twenty twenty-six"}
 DISCLOSURE = ("AI DISCLOSURE: Scenes marked 'AI-generated illustration' are synthetic, not real footage or real documents. Narration and music are "
               "AI-generated. Building photos: Wikimedia Commons (credits below). This video does not accuse any individual of wrongdoing.")
-STYLE = {"voice": "am_michael+am_fenrir", "grade": "cool", "music_vol": 0.10, "sfx": True, "transitions": True, "grain": 2}
+STYLE = {"voice": "am_michael+am_fenrir", "grade": "cool", "music_vol": 0.07, "sfx": True, "transitions": True, "grain": 2}
 HASHTAGS = "#EpsteinFiles #Shorts #Congress #Transparency #News"
 TAGS = "epstein files, efta ii, transparency act, congress, justice department, shorts"
 SOURCES = [
