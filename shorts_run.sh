@@ -30,7 +30,7 @@ EOF
   curl -s -X POST http://127.0.0.1:18188/api/refresh >/dev/null 2>&1
 fi
 for V in $SH; do
-  D=/workspace/vs/$V; mkdir -p $D
+  D=/workspace/vs/$V; mkdir -p $D /workspace/vs_out/$V
   cp avs/src/engine.py $D/engine.py; cp avs/src/story_$V.py $D/story.py
   export DOCW=/workspace/vs_work/$V DOCOUT=/workspace/vs_out/$V KEYPFX=${V}_k
   cd $D
