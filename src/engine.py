@@ -853,6 +853,8 @@ def stage_pop():
         "-crf", "19", "-maxrate", "12M", "-bufsize", "24M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", src])
     print("pops burned:", src)
 
+NUMS = {r"three and a half million": "3.5 million", r"four hundred nineteen": "419", r"four hundred and nineteen": "419"}
+
 def stage_vertical():
     """9:16 Short (1080x1920) from the finished 16:9 cut: blurred full-frame backdrop, the whole 16:9 frame in the middle
     (nothing cropped, so labels/credits stay visible), and large word-by-word captions burned in (libass)."""
@@ -869,6 +871,7 @@ def stage_vertical():
         return " ".join(("{\\c&H00D7FF&}" + w_ + "{\\c&HFFFFFF&}") if i == idx else w_ for i, w_ in enumerate(up))
     for p in tm:
         for a, b, s_ in p["cues"]:
+            for k_, v_ in NUMS.items(): s_ = re.sub(k_, v_, s_, flags=re.I)   # keep numbers whole in captions
             w = s_.split(); n = max(1, math.ceil(len(w) / 3)); chunks = [w[i * len(w) // n:(i + 1) * len(w) // n] for i in range(n)]
             tot = sum(len(" ".join(c)) for c in chunks); ta = a
             for c in chunks:
