@@ -5,7 +5,8 @@ import story
 
 W = os.environ.get("DOCW", "/workspace/docvideo")
 OUTD = os.environ.get("DOCOUT", "/workspace")
-CU = "/workspace/ComfyUI"; OUT = CU + "/output/docvideo"; INP = CU + "/input"
+CU = "/workspace/ComfyUI"; OB = os.path.basename(W.rstrip("/")); OUT = CU + "/output/" + OB; INP = CU + "/input"
+KP = os.environ.get("KEYPFX", "nk")   # keyframe file prefix in ComfyUI/input (unique per video)
 SLUG = re.sub(r"[^A-Za-z0-9]+", "_", story.TITLE).strip("_")
 
 def _find_api():
@@ -35,6 +36,7 @@ STYLE = {
     "grade": "neutral",      # neutral | warm | cool | noir | vivid
     "grain": 2,              # film grain strength (0 = off); higher values bloat file size
     "vignette": True,
+    "ai_label": "AI-generated illustration",   # burned on every AI shot (YouTube altered/synthetic content disclosure)
 }
 STYLE.update(getattr(story, "STYLE", {}))
 GRADES = {
@@ -174,11 +176,11 @@ def wf_i2v(prompt, image, prefix, seed, w=960, h=544, n=81):
 def stage_keys(only=None):
     for v in flat():
         if v["t"] != "ai": continue
-        k = v["k"]; dst = f"{INP}/nk{k:03d}.png"
+        k = v["k"]; dst = f"{INP}/{KP}{k:03d}.png"
         if only is None and os.path.exists(dst): continue
         if only is not None and k not in only: continue
         print("key", k, flush=True)
-        post(wf_t2i(f"{v['img']}. {PHOTO}", f"docvideo/keys/k{k:03d}", 1344, 768, random.randint(1, 10**9)))
+        post(wf_t2i(f"{v['img']}. {PHOTO}", f"{OB}/keys/k{k:03d}", 1344, 768, random.randint(1, 10**9)))
         shutil.copy(latest(f"{OUT}/keys/k{k:03d}_*.png"), dst)
         if os.path.exists(f"{W}/ai/{k:03d}.mp4"): os.remove(f"{W}/ai/{k:03d}.mp4")
 
@@ -190,7 +192,7 @@ def stage_vids(only=None):
         if only is not None and k not in only: continue
         print("vid", k, flush=True)
         d = f"{OUT}/v{k:03d}"; shutil.rmtree(d, ignore_errors=True)
-        post(wf_i2v(f"{v['motion']}. Cinematic documentary footage, photorealistic, smooth natural motion.", f"nk{k:03d}.png", f"docvideo/v{k:03d}/f", random.randint(1, 10**9)))
+        post(wf_i2v(f"{v['motion']}. Cinematic documentary footage, photorealistic, smooth natural motion.", f"{KP}{k:03d}.png", f"{OB}/v{k:03d}/f", random.randint(1, 10**9)))
         sh(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "16", "-i", f"{d}/f_%05d_.png", "-c:v", "libx264", "-crf", "13", "-pix_fmt", "yuv420p", mp4])
         shutil.rmtree(d, ignore_errors=True)
 
@@ -271,7 +273,7 @@ def stage_music(only=None):
         if os.path.exists(dst) and (only is None or ch not in only): continue
         secs = int(b - a + 4)
         print("music ch", ch, secs, "s", flush=True)
-        post(wf_music(story.MUSIC[ch], secs, f"docvideo/music/ch{ch}", random.randint(1, 10**9)))
+        post(wf_music(story.MUSIC[ch], secs, f"{OB}/music/ch{ch}", random.randint(1, 10**9)))
         shutil.copy(latest(f"{OUT}/music/ch{ch}_*.flac"), dst)
 
 # ---------------------------------------------------------------- graphics (PIL)
@@ -410,6 +412,47 @@ def gfx_frame(v, t, T):
         bw, bh = 520 * pulse, 120 * pulse
         d.rounded_rectangle([960 - bw / 2, 820 - bh / 2, 960 + bw / 2, 820 + bh / 2], 60, fill=(230, 40, 40, int(255 * fin * ease((t - 0.6) / 0.5))))
         ctext(d, (960, 820), "SUBSCRIBE", font(64), WHITE, alpha=fin * ease((t - 0.6) / 0.5))
+    elif k == "cards":   # up to 4 labelled boxes that appear one by one (e.g. MENTIONED / ALLEGED / PROVEN)
+        if v.get("title"): ctext(d, (960, 230), v["title"], fitfont(d, v["title"], 64, 1700), WHITE, alpha=fin * ease(t / 0.6))
+        items = v["items"]; n = len(items); bw = min(480, (1700 - (n - 1) * 40) / n)
+        for i, it in enumerate(items):
+            lab, sub = (it if isinstance(it, (list, tuple)) else (it, ""))
+            cx = 960 + (i - (n - 1) / 2) * (bw + 40); a = ease((t - 0.4 - i * 0.6) / 0.45)
+            c = RED if (v.get("red_last") and i == n - 1) else ACC
+            y0 = 420 + 30 * (1 - a)
+            d.rounded_rectangle([cx - bw / 2, y0, cx + bw / 2, y0 + 260], 22, fill=(20, 26, 44, int(235 * a * fin)), outline=c + (int(255 * a * fin),), width=5)
+            ctext(d, (cx, y0 + 95), lab, fitfont(d, lab, 64, bw - 40), WHITE, alpha=a * fin)
+            for j, line in enumerate(wrap(sub, font(34, False), bw - 50, d)):
+                ctext(d, (cx, y0 + 170 + j * 42), line, font(34, False), GREY, alpha=a * fin)
+    elif k == "attachment":   # email that references an attachment -> attachment missing from the archive
+        a1 = ease((t - 0.2) / 0.6); x0, y0 = 460, 250
+        d.rounded_rectangle([x0, y0, x0 + 1000, y0 + 470], 18, fill=(236, 239, 245, int(250 * a1 * fin)))
+        d.rectangle([x0, y0, x0 + 1000, y0 + 70], fill=(45, 55, 80, int(255 * a1 * fin)))
+        ctext(d, (x0 + 30, y0 + 35), v.get("head", "MESSAGE"), font(34), WHITE, anchor="lm", alpha=a1 * fin)
+        for j in range(4):
+            ww = [820, 760, 880, 520][j] * ease((t - 0.5 - j * 0.15) / 0.5)
+            d.rounded_rectangle([x0 + 40, y0 + 110 + j * 50, x0 + 40 + ww, y0 + 136 + j * 50], 8, fill=(150, 158, 178, int(255 * a1 * fin)))
+        ac = ease((t - 1.3) / 0.5); miss = t > v.get("miss_at", 2.6)
+        bx, by = x0 + 40, y0 + 340
+        col_ = RED if miss else ACC
+        d.rounded_rectangle([bx, by, bx + 520, by + 90], 14, fill=(255, 255, 255, int(255 * ac * fin)), outline=col_ + (int(255 * ac * fin),), width=5)
+        d.arc([bx + 22, by + 18, bx + 62, by + 74], 40, 320, fill=col_ + (int(255 * ac * fin),), width=6)   # paperclip
+        ctext(d, (bx + 85, by + 45), v.get("file", "attachment.pdf"), font(40), (30, 35, 50), anchor="lm", alpha=ac * fin)
+        if miss:
+            a2 = ease((t - v.get("miss_at", 2.6)) / 0.4)
+            d.line([bx, by, bx + 520, by + 90], fill=RED + (int(255 * a2 * fin),), width=8)
+            d.line([bx, by + 90, bx + 520, by], fill=RED + (int(255 * a2 * fin),), width=8)
+            ctext(d, (bx + 760, by + 45), v.get("miss", "NOT IN THE ARCHIVE"), font(52), RED, alpha=a2 * fin)
+    elif k == "vote":   # e.g. 419 YES - 4 NO with growing bars
+        yes, no = v["yes"], v["no"]; tot = yes + no; p_ = ease((t - 0.2) / 1.8)
+        if v.get("title"): ctext(d, (960, 200), v["title"], fitfont(d, v["title"], 60, 1700), WHITE, alpha=fin * ease(t / 0.6))
+        for i, (lab, val, c) in enumerate([("YES", yes, (60, 190, 110)), ("NO", no, RED)]):
+            y = 420 + i * 220; w = 1300 * (val / tot) * p_
+            ctext(d, (300, y + 60), f"{val * p_:.0f}", font(120), c, anchor="rm", alpha=fin)
+            d.rounded_rectangle([340, y + 20, 340 + max(w, 6), y + 100], 14, fill=c + (int(230 * fin),))
+            ctext(d, (360 + max(w, 6), y + 60), lab, font(60), WHITE, anchor="lm", alpha=fin * ease((t - 0.8) / 0.5))
+        if v.get("sub"):
+            ctext(d, (960, 900), v["sub"], font(42, False), GREY, alpha=fin * ease((t - 1.6) / 0.6))
     if v.get("src"):
         ctext(d, (1880, 1040), v["src"], font(24, False), (120, 128, 150), anchor="rm", alpha=fin * 0.9)
     return Image.alpha_composite(im, ov).convert("RGB")
@@ -575,6 +618,7 @@ def plan():
             end_frame = round((acc + d) * FPS); N = end_frame - frame_cursor
             if v["t"] == "img" and str(v["k"]) in credits:
                 c = credits[str(v["k"])]; v["credit"] = f"Photo: {c['artist']} / {c['lic']} / Wikimedia Commons"
+            if v["t"] == "ai" and not v.get("credit"): v["credit"] = STYLE.get("ai_label", "AI-generated illustration")
             jobs.append(dict(v=v, T=N / FPS, N=N, dst=f"{W}/clips/{v['n']:04d}.mp4"))
             frame_cursor = end_frame; acc += d
     return jobs
@@ -716,8 +760,8 @@ def stage_meta():
             "\n\nDESCRIPTION:\n" + story.DESCRIPTION + "\n\nCHAPTERS:\n" + chap +
             "\n\nSOURCES:\n" + "\n".join("- " + x for x in story.SOURCES) +
             "\n\nIMAGE CREDITS (Wikimedia Commons, used under their licenses):\n" + cred +
-            "\n\nThis video uses AI-generated reenactment footage, AI narration and AI-generated music. Historical events are illustrated, not real footage.\n"
-            "Brand and product names are trademarks of their respective owners. This channel is not affiliated with them.\n"
+            "\n\n" + getattr(story, "DISCLOSURE", "This video uses AI-generated reenactment footage, AI narration and AI-generated music. Historical events are illustrated, not real footage.\n"
+            "Brand and product names are trademarks of their respective owners. This channel is not affiliated with them.") + "\n"
             "\nHASHTAGS:\n" + story.HASHTAGS + "\n\nTAGS:\n" + story.TAGS + "\n")
     open(f"{OUTD}/{SLUG}_Description.txt", "w").write(desc)
     print(desc[:1500])
@@ -727,7 +771,7 @@ def stage_thumb():
     from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
     p = story.THUMB_PROMPT
     for i in range(2):
-        post(wf_t2i(p, f"docvideo/thumb/t{i}", 1344, 768, random.randint(1, 10**9)))
+        post(wf_t2i(p, f"{OB}/thumb/t{i}", 1344, 768, random.randint(1, 10**9)))
         src = Image.open(latest(f"{OUT}/thumb/t{i}_*.png")).convert("RGB").resize((1280, 731), Image.LANCZOS)
         im = Image.new("RGB", (1280, 720)); im.paste(src, (0, -5))
         im = ImageEnhance.Contrast(im).enhance(1.15)
@@ -745,7 +789,7 @@ def stage_thumb():
 
 def stage_clean():
     """Delete the previous video's work files (keeps the downloaded AI models)."""
-    for p in [W, OUT] + glob.glob(f"{INP}/nk*.png"):
+    for p in [W, OUT] + glob.glob(f"{INP}/{KP}*.png"):
         shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else os.remove(p)
     print("Cleaned. Ready for a new story.")
 
@@ -754,7 +798,7 @@ def stage_status():
     print("narration :", "done" if os.path.exists(f"{W}/timing.json") else "not yet")
     print("photos    :", len(glob.glob(f"{W}/img/*.jpg")), "/", len(im))
     print("music     :", len(glob.glob(f"{W}/music/*.flac")), "/", len(story.CHAPTERS))
-    print("keyframes :", len(glob.glob(f"{INP}/nk*.png")), "/", len(ai))
+    print("keyframes :", len(glob.glob(f"{INP}/{KP}*.png")), "/", len(ai))
     print("AI clips  :", len(glob.glob(f"{W}/ai/*.mp4")), "/", len(ai))
     print("shots     :", len([f for f in glob.glob(f"{W}/clips/*.mp4") if not f.endswith(".tmp.mp4")]), "/", len(vis))
 
@@ -780,6 +824,78 @@ def stage_qc(path=None):
     json.dump(rep, open(f"{OUTD}/{SLUG}_qc.json", "w"), indent=1)
     for k, v in rep.items(): print(f"{k:24s} {v}")
     return rep
+
+# ---------------------------------------------------------------- YouTube Shorts (9:16) + 4K delivery
+def pop_events(style):
+    """Keyword pop-up stickers (story.POPS = [(phrase spoken in narration, "TEXT"), ...]) timed to the spoken phrase."""
+    tm = json.load(open(f"{W}/timing.json")); ev = []
+    def t_(x): h = int(x // 3600); m = int(x % 3600 // 60); s_ = x % 60; return f"{h}:{m:02d}:{s_:05.2f}"
+    for phrase, text in getattr(story, "POPS", []):
+        hit = None
+        for p in tm:
+            for a, b, sent in p["cues"]:
+                i = sent.lower().find(phrase.lower())
+                if i >= 0 and hit is None: hit = a + (b - a) * i / max(1, len(sent))
+        if hit is None: print("POP not found:", phrase); continue
+        ev.append(f"Dialogue: 1,{t_(hit)},{t_(hit + 2.2)},{style},,0,0,0,,{{\\fad(90,220)\\fscx135\\fscy135\\t(0,140,\\fscx100\\fscy100)}}{text}")
+    return ev
+
+def stage_pop():
+    """16:9: burn keyword pop-up stickers into the finished cut (clean copy kept as *_clean.mp4)."""
+    src = f"{OUTD}/{SLUG}.mp4"; clean = f"{OUTD}/{SLUG}_clean.mp4"; ass = f"{W}/pops.ass"
+    if not os.path.exists(clean): shutil.copy(src, clean)
+    fontname = STYLE.get("short_font", "Montserrat ExtraBold")
+    open(ass, "w").write("[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 0\n\n[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        f"Style: Pop,{fontname},58,&H00101010,&H00101010,&H0000D7FF,&H0000D7FF,-1,0,0,0,100,100,1,0,3,14,0,7,90,90,80,1\n\n"
+        "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" + "\n".join(pop_events("Pop")) + "\n")
+    sh(["ffmpeg", "-y", "-loglevel", "error", "-i", clean, "-vf", f"subtitles={ass}:fontsdir={W}/fonts", "-c:v", "libx264", "-preset", "medium",
+        "-crf", "19", "-maxrate", "12M", "-bufsize", "24M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", src])
+    print("pops burned:", src)
+
+NUMS = {r"three and a half million": "3.5 million", r"four hundred nineteen": "419", r"four hundred and nineteen": "419"}
+
+def stage_vertical():
+    """9:16 Short (1080x1920) from the finished 16:9 cut: blurred full-frame backdrop, the whole 16:9 frame in the middle
+    (nothing cropped, so labels/credits stay visible), and large word-by-word captions burned in (libass)."""
+    src = f"{OUTD}/{SLUG}_clean.mp4" if os.path.exists(f"{OUTD}/{SLUG}_clean.mp4") else f"{OUTD}/{SLUG}.mp4"; dst = f"{OUTD}/{SLUG}_Short_1080x1920.mp4"; ass = f"{W}/short_captions.ass"
+    tm = json.load(open(f"{W}/timing.json"))
+    def t_(x): h = int(x // 3600); m = int(x % 3600 // 60); s_ = x % 60; return f"{h}:{m:02d}:{s_:05.2f}"
+    ev = []
+    kw = {k.upper() for k in getattr(story, "KEYWORDS", [])}
+    def hl(c):   # yellow key word: numbers / story keywords / else the longest word (5+ letters)
+        up = [w_.upper() for w_ in c]; clean = [re.sub(r"[^A-Z0-9]", "", w_) for w_ in up]
+        idx = next((i for i, w_ in enumerate(clean) if any(ch.isdigit() for ch in w_) or w_ in kw), None)
+        if idx is None:
+            L = max(range(len(clean)), key=lambda i: len(clean[i])); idx = L if len(clean[L]) >= 5 else None
+        return " ".join(("{\\c&H00D7FF&}" + w_ + "{\\c&HFFFFFF&}") if i == idx else w_ for i, w_ in enumerate(up))
+    for p in tm:
+        for a, b, s_ in p["cues"]:
+            for k_, v_ in NUMS.items(): s_ = re.sub(k_, v_, s_, flags=re.I)   # keep numbers whole in captions
+            w = s_.split(); n = max(1, math.ceil(len(w) / 3)); chunks = [w[i * len(w) // n:(i + 1) * len(w) // n] for i in range(n)]
+            tot = sum(len(" ".join(c)) for c in chunks); ta = a
+            for c in chunks:
+                tb = ta + (b - a) * len(" ".join(c)) / tot
+                ev.append(f"Dialogue: 0,{t_(ta)},{t_(tb)},Cap,,0,0,0,,{{\\fscx118\\fscy118\\t(0,110,\\fscx100\\fscy100)}}{hl(c)}"); ta = tb
+    fontname = STYLE.get("short_font", "Montserrat ExtraBold")
+    open(ass, "w").write("[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 0\n\n[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        f"Style: Cap,{fontname},84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,7,2,2,60,60,520,1\n"
+        f"Style: Pop,{fontname},70,&H00101010,&H00101010,&H0000D7FF,&H0000D7FF,-1,0,0,0,100,100,1,0,3,16,0,8,80,80,250,1\n\n"
+        "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" + "\n".join(ev + pop_events("Pop")) + "\n")
+    vf = ("[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,gblur=sigma=28,eq=brightness=-0.18[bg];"
+          "[0:v]scale=1080:-2:flags=lanczos[fg];[bg][fg]overlay=0:(H-h)/2-260,"
+          f"subtitles={ass}:fontsdir={W}/fonts[v]")
+    sh(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-filter_complex", vf, "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "medium",
+        "-crf", "19", "-maxrate", "10M", "-bufsize", "20M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", dst])
+    print("short:", dst)
+
+def stage_uhd():
+    """16:9 4K delivery file. NOTE: rendered at 1920x1080 and upscaled (lanczos) - not native 4K."""
+    src = f"{OUTD}/{SLUG}.mp4"; dst = f"{OUTD}/{SLUG}_4K_upscaled.mp4"
+    sh(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-vf", "scale=3840:2160:flags=lanczos", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+        "-maxrate", "45M", "-bufsize", "90M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", dst])
+    print("4K (upscaled):", dst)
 
 if __name__ == "__main__":
     st = sys.argv[1]; args = sys.argv[2:]
